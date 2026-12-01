@@ -123,7 +123,7 @@ const HomePage: FC = () => {
             addedClass="ui-clickable"
             onClick={onGoToProfile}
           >
-            {loggedInUser.username}
+            {loggedInUser.fullname || loggedInUser.username}
           </H1>
           <Hr />
           {studioAccess && (

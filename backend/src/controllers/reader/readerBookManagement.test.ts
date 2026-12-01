@@ -3,6 +3,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import { renameReaderBook, updateReaderBookArchive, deleteReaderBook } from "./readerController";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
+import { ReaderStarterBookModel } from "../../models/reader/readerStarterBookModel";
 import { permanentlyDeleteReaderBook } from "../../services/reader/readerBookManagementService";
 import { ReaderAnnotationModel } from "../../models/reader/readerAnnotationModel";
 import { ReaderFlagModel } from "../../models/reader/readerFlagModel";
@@ -60,6 +61,9 @@ beforeEach(() => {
     .mockReturnValue({ session: jest.fn().mockResolvedValue([]) } as any);
   jest
     .spyOn(ReaderBookModel, "exists")
+    .mockReturnValue({ session: jest.fn().mockResolvedValue(null) } as any);
+  jest
+    .spyOn(ReaderStarterBookModel, "exists")
     .mockReturnValue({ session: jest.fn().mockResolvedValue(null) } as any);
   cleanFiles = jest.fn().mockResolvedValue({ deletedCount: 1 });
   cleanChunks = jest.fn().mockResolvedValue({ deletedCount: 2 });
@@ -162,6 +166,14 @@ test("preserves files referenced across users and either file field", async () =
   expect(ReaderBookModel.exists).toHaveBeenCalledWith({
     $or: [{ fileId }, { originalFileId: fileId }],
   });
+  expect(cleanFiles).not.toHaveBeenCalled();
+  expect(cleanChunks).not.toHaveBeenCalled();
+});
+test("never removes files shared by the starter library", async () => {
+  (ReaderStarterBookModel.exists as jest.Mock).mockReturnValue({
+    session: jest.fn().mockResolvedValue({ _id: "starter" }),
+  });
+  await permanentlyDeleteReaderBook(id, userId);
   expect(cleanFiles).not.toHaveBeenCalled();
   expect(cleanChunks).not.toHaveBeenCalled();
 });

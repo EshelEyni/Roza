@@ -9,6 +9,7 @@ import {
   ReaderVocabularyModel,
 } from "../../models/reader/readerVocabularyModel";
 import { AppError } from "../error/errorService";
+import { ReaderStarterBookModel } from "../../models/reader/readerStarterBookModel";
 
 export async function permanentlyDeleteReaderBook(id: string, userId: string) {
   const session = await mongoose.startSession();
@@ -75,7 +76,11 @@ export async function permanentlyDeleteReaderBook(id: string, userId: string) {
         const referenced = await ReaderBookModel.exists({
           $or: [{ fileId }, { originalFileId: fileId }],
         }).session(session);
-        if (!referenced) {
+        // Starter library files are shared by every new user and stay until the library is changed.
+        const starter = await ReaderStarterBookModel.exists({
+          $or: [{ fileId }, { originalFileId: fileId }],
+        }).session(session);
+        if (!referenced && !starter) {
           await db.collection("reader_files.chunks").deleteMany({ files_id: fileId }, { session });
           await db.collection("reader_files.files").deleteOne({ _id: fileId }, { session });
         }

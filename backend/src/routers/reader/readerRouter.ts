@@ -7,7 +7,7 @@ import { requireFeature } from "../../middlewares/authGuards/featureAccessMiddle
 import { MAX_EPUB_SIZE } from "../../services/reader/epubService";
 import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
 import { aiQuota, aiRemaining } from "../../middlewares/aiQuota/aiQuotaMiddleware";
-import { limitDemoUploads } from "../../services/demo/demoService";
+import { limitReaderUploads } from "../../services/reader/readerUploadLimitService";
 import {
   getReaderAccess,
   getReaderBooks,
@@ -80,7 +80,7 @@ const readUpload = express.raw({ type: "application/epub+zip", limit: MAX_EPUB_S
 router.post(
   "/",
   requireFeature("readerUpload"),
-  limitDemoUploads,
+  limitReaderUploads,
   (req, res, next) => {
     readUpload(req, res, (error: { status?: number } | undefined) => {
       if (error)

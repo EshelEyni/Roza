@@ -1,8 +1,5 @@
 import crypto from "crypto";
 import mongoose, { Types, type Model } from "mongoose";
-import type { RequestHandler } from "express";
-import { AppError } from "../error/errorService";
-import { getLoggedInUserIdFromReq } from "../ALSService";
 import { UserModel } from "../../models/user/userModel";
 import { BookModel } from "../../models/books/bookModel";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
@@ -15,9 +12,10 @@ import { ReaderAiSettingsModel } from "../../models/reader/readerAiSettingsModel
 import { ReaderKeyboardSettingsModel } from "../../models/reader/readerKeyboardSettingsModel";
 import { ReaderProgressSettingsModel } from "../../models/reader/readerProgressSettingsModel";
 import { logger } from "../logger/loggerService";
+import { uploadedFileIds } from "../reader/readerUploadLimitService";
+import { addStarterBooks } from "../reader/readerStarterLibraryService";
 
 export const DEMO_ROLE = "demo";
-export const demoUploadLimit = () => Number(process.env.DEMO_UPLOAD_LIMIT) || 2;
 export const demoLifetimeMs = () => (Number(process.env.DEMO_LIFETIME_HOURS) || 24) * 60 * 60 * 1000;
 
 // Books and reader books first: their new IDs are needed to remap the records that point at them.
@@ -96,6 +94,7 @@ export async function createDemoUser() {
     demoExpiresAt: new Date(Date.now() + demoLifetimeMs()),
   });
   try {
+    await addStarterBooks(user._id as Types.ObjectId);
     const templateId = await findTemplateUserId();
     if (templateId) await copyTemplateData(templateId, user._id as Types.ObjectId);
   } catch (error) {
@@ -104,34 +103,6 @@ export async function createDemoUser() {
   }
   return user;
 }
-
-/** IDs of the EPUB files a guest uploaded. Books copied from the template use the template's files. */
-async function uploadedFileIds(userId: Types.ObjectId | string) {
-  const files = await mongoose.connection.collection("reader_files.files")
-    .find({ "metadata.userId": String(userId) }, { projection: { _id: 1 } }).toArray();
-  return files.map(file => file._id);
-}
-
-/** How many books a guest has uploaded (archived ones count until they are deleted). */
-export async function demoUploadCount(userId: Types.ObjectId | string) {
-  const ids = await uploadedFileIds(userId);
-  if (!ids.length) return 0;
-  return ReaderBookModel.collection.countDocuments({ userId: new Types.ObjectId(String(userId)), originalFileId: { $in: ids } });
-}
-
-/** Lets demo guests upload only a few books of their own. */
-export const limitDemoUploads: RequestHandler = async (_req, res, next) => {
-  try {
-    const roles = res.locals.authenticatedRoles;
-    if (!Array.isArray(roles) || !roles.includes(DEMO_ROLE) || roles.includes("admin")) return next();
-    const limit = demoUploadLimit();
-    if (await demoUploadCount(getLoggedInUserIdFromReq()) >= limit)
-      return next(new AppError(`The demo allows up to ${limit} uploaded books. Delete one to add another.`, 403));
-    next();
-  } catch (error) {
-    next(error);
-  }
-};
 
 async function deleteDemoUser(userId: Types.ObjectId) {
   const fileIds = await uploadedFileIds(userId);

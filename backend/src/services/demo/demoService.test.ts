@@ -9,7 +9,8 @@ import { UserModel } from "../../models/user/userModel";
 import { BookModel } from "../../models/books/bookModel";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
 import { ReaderAnnotationModel } from "../../models/reader/readerAnnotationModel";
-import { createDemoUser, limitDemoUploads, purgeExpiredDemoUsers, remapIds } from "./demoService";
+import { createDemoUser, purgeExpiredDemoUsers, remapIds } from "./demoService";
+import { limitReaderUploads } from "../reader/readerUploadLimitService";
 
 describe("remapIds", () => {
   it("replaces mapped ObjectIds in nested objects and arrays and keeps the rest", () => {
@@ -89,7 +90,7 @@ describe("demo guests", () => {
     app.post("/upload", (_req, res, next) => {
       res.locals.authenticatedRoles = ["demo"];
       asyncLocalStorage.run({ loggedInUserId: String(guestId) }, () => next());
-    }, limitDemoUploads, (_req, res) => { res.sendStatus(204); });
+    }, limitReaderUploads, (_req, res) => { res.sendStatus(204); });
     app.use(errorHandler);
     const files = mongoose.connection.collection("reader_files.files");
     const upload = async () => {

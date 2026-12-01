@@ -6,6 +6,8 @@ import { isValidMongoId } from "../util/utilService";
 import tokenService from "../token/tokenService";
 import { IUser } from "../../types/iTypes";
 import { isDemoExpired } from "../demo/demoService";
+import { addStarterBooks } from "../reader/readerStarterLibraryService";
+import { logger } from "../logger/loggerService";
 
 type UserAuthResult = { user: User; token: string };
 
@@ -33,6 +35,8 @@ async function loginWithToken(loginToken: string): Promise<UserAuthResult> {
 async function signup(userCreds: UserCredenitials): Promise<UserAuthResult> {
   const { username, fullname, password, passwordConfirm, email } = userCreds;
   const user = await UserModel.create({ username, fullname, password, passwordConfirm, email });
+  // A missing starter library must never block sign-up.
+  await addStarterBooks(user.id).catch(error => logger.error("Could not add starter books:", error));
   const token = tokenService.signToken(user.id);
   return { user: user as unknown as User, token };
 }
