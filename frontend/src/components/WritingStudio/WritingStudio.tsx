@@ -244,6 +244,26 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const goal = store.wordGoal;
   const [size, setSize] = useState(() => preference("roza:studio:font", "20"));
   const optionsDialog = useRef<HTMLDialogElement>(null);
+  const [exportError, setExportError] = useState("");
+
+  function exportFromOptions(format: "json" | "html" | "pdf" | "fountain") {
+    setExportError("");
+    if (
+      (format === "pdf" || format === "fountain") &&
+      !book.chapters.some(chapter => !chapter.isArchived && chapter.format === "screenplay")
+    ) {
+      setExportError("This book has no screenplay chapters to export. Set a chapter’s format to Screenplay and try again.");
+      return;
+    }
+    const container = optionsDialog.current ?? undefined;
+    try {
+      if (format === "pdf") downloadScreenplayPdf(book, container);
+      else download(book, format, container);
+    } catch (error) {
+      console.error(`Studio export failed (${format})`, error);
+      setExportError(`Could not export the .${format} file. Please try again.`);
+    }
+  }
   const optionsTitle = useId();
   const [wordColor, setWordColor] = useState(() => colorPreference(wordColorKey, readerSelectionColor));
   const [sentenceColor, setSentenceColor] = useState(() => colorPreference(sentenceColorKey, readingSentenceTint));
@@ -818,6 +838,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         ref={optionsDialog}
         className="app-confirm-dialog ws-options-dialog"
         aria-labelledby={optionsTitle}
+        onClose={() => setExportError("")}
         onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}
       >
         <header>
@@ -867,18 +888,19 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               }}
             />
           </label>
-          <button onClick={() => download(book, "json")}>
+          <button type="button" onClick={() => exportFromOptions("json")}>
             Download backup (.json)
           </button>
-          <button onClick={() => download(book, "html")}>
+          <button type="button" onClick={() => exportFromOptions("html")}>
             Export manuscript (.html)
           </button>
-          <button onClick={() => downloadScreenplayPdf(book)}>
+          <button type="button" onClick={() => exportFromOptions("pdf")}>
             Export screenplay (.pdf)
           </button>
-          <button onClick={() => download(book, "fountain")}>
+          <button type="button" onClick={() => exportFromOptions("fountain")}>
             Export screenplay (.fountain)
           </button>
+          {exportError && <div className="ws-notice ws-error" role="alert">{exportError}</div>}
           <p>
             HTML preserves formatting and chapter order. Open it in your browser
             to print or save as PDF. Backups include planning notes.

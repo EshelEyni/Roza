@@ -63,7 +63,11 @@ export function manuscriptHtml(book: Book) {
     )
     .join("")}</body></html>`;
 }
-export function download(book: Book, format: "json" | "html" | "fountain") {
+export function download(
+  book: Book,
+  format: "json" | "html" | "fountain",
+  container?: HTMLElement,
+) {
   const blob = new Blob(
     [
       format === "json"
@@ -80,13 +84,33 @@ export function download(book: Book, format: "json" | "html" | "fountain") {
           : manuscriptHtml(book),
     ],
     {
-      type: format === "json" ? "application/json" : "text/html;charset=utf-8",
+      type: {
+        json: "application/json",
+        html: "text/html;charset=utf-8",
+        fountain: "text/plain;charset=utf-8",
+      }[format],
     },
   );
-  const url = URL.createObjectURL(blob);
+  downloadManuscriptBlob(book, format, blob, container);
+}
+
+export function downloadManuscriptBlob(
+  book: Book,
+  format: "json" | "html" | "fountain" | "pdf",
+  blob: Blob,
+  container = document.body,
+) {
   const link = document.createElement("a");
-  link.href = url;
-  link.download = `${book.name.replace(/[<>:"/\\|?*]/g, "_") || "manuscript"}.${format}`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const fallback = format === "pdf" ? "screenplay" : "manuscript";
+  link.download = `${book.name.replace(/[<>:"/\\|?*]/g, "_") || fallback}.${format}`;
+  const url = URL.createObjectURL(blob);
+  try {
+    link.href = url;
+    link.hidden = true;
+    container.append(link);
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 }
