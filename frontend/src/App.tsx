@@ -110,8 +110,11 @@ function App() {
       lastProfilePage.current = null;
       return;
     }
+    // Demo guests start in the Reading Room, the part of Roza they came to see.
+    // A page remembered by the auth guard belonged to an earlier account, so guests skip it.
+    const isDemo = !!loggedInUser?.roles?.includes("demo");
     if (authReturnPath) {
-      navigate(authReturnPath, { replace: true });
+      navigate(isDemo ? "/reader" : authReturnPath, { replace: true });
       setRestoredAccountKey(accountKey);
       return;
     }
@@ -125,8 +128,9 @@ function App() {
 
     const tabPage = safeReturnPath(readTabPage(accountKey));
     const profilePage = safeReturnPath(loggedInUser?.lastVisitedPage);
+    const startPage = isDemo ? "/reader" : null;
     const savedPage =
-      tabPage ?? (profilePage === location.pathname ? null : profilePage);
+      tabPage ?? (profilePage === location.pathname ? null : profilePage) ?? startPage;
     if (savedPage && savedPage !== currentPage) {
       navigate(savedPage, { replace: true });
     }
@@ -137,6 +141,7 @@ function App() {
     currentPage,
     location.pathname,
     loggedInUser?.lastVisitedPage,
+    loggedInUser?.roles,
     navigate,
     restoredAccountKey,
   ]);
