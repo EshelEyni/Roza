@@ -54,7 +54,7 @@ export const BookList: FC<BookListProps> = ({
   return (
     <section className="w-full">
       <EntityListTitleContainer>
-        <H2>{t("books")}</H2>
+        <H2>{t("manuscripts")}</H2>
         {!isHomePage && (
           <AddEntityModal
             title={t("btnAddBook")}
@@ -68,7 +68,7 @@ export const BookList: FC<BookListProps> = ({
       {isErrorBooks && (
         <ErrorMsg msg={errorBooks instanceof Error ? errorBooks.message : ""} />
       )}
-      {isNoBooks && <EmptyMsg msg={t("EmptyMsg.books")} />}
+      {isNoBooks && <EmptyMsg msg={t("EmptyMsg.manuscripts")} />}
 
       {!!books && (
         <GridList>
@@ -89,7 +89,7 @@ export const BookList: FC<BookListProps> = ({
 
       {isHomePage && (
         <div className="mt-3 flex items-center justify-end">
-          <Button onClick={onGoToBooksPage}>{t("seeAll.books")}</Button>
+          <Button onClick={onGoToBooksPage}>{t("seeAll.manuscripts")}</Button>
         </div>
       )}
     </section>

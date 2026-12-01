@@ -22,6 +22,7 @@
   "home": "בית",
   "profile": "פרופיל",
   "books": "ספרים",
+  "manuscripts": "כתבי יד",
   "writingStudioNav": "סטודיו לכתיבה",
   "myReviewsNav": "הביקורות שלי",
   "appSwitcher": { "label": "מעבר לעמוד אחר" },
@@ -30,10 +31,14 @@
   },
   "EmptyMsg": {
     "books": "אין ספרים זמינים.",
+    "manuscripts": "אין כתבי יד עדיין.",
+    "readingRoom": "אין עדיין ספרים בחדר הקריאה.",
     "reviews": "אין ביקורות זמינות."
   },
   "seeAll": {
     "books": "עבור לספרים",
+    "manuscripts": "עבור לסטודיו לכתיבה",
+    "readingRoom": "עבור לחדר הקריאה",
     "reviews": "עבור לביקורות"
   },
   "btnAddBook": "הוספת ספר",

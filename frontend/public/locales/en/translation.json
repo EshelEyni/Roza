@@ -22,6 +22,7 @@
   "home": "Home",
   "profile": "Profile",
   "books": "Books",
+  "manuscripts": "Manuscripts",
   "writingStudioNav": "Writing Studio",
   "myReviewsNav": "My Reviews",
   "appSwitcher": { "label": "Go to another page" },
@@ -30,10 +31,14 @@
   },
   "EmptyMsg": {
     "books": "No books available.",
+    "manuscripts": "No manuscripts yet.",
+    "readingRoom": "No books in your Reading Room yet.",
     "reviews": "No reviews available."
   },
   "seeAll": {
     "books": "Go to Books",
+    "manuscripts": "Go to Writing Studio",
+    "readingRoom": "Go to Reading Room",
     "reviews": "Go to Reviews"
   },
   "bookName": "Book Name",

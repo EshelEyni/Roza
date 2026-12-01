@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Main } from "../../components/App/Main";
 import { BookList } from "../../components/Book/BookList";
+import { ReaderHomeShelf } from "../../components/Reader/ReaderHomeShelf";
 import { useGetBookReviews } from "../../hooks/reactQuery/get/useGetBookReviews";
 import { BookReviewList } from "../../components/BookReview/BookReviewList";
 import { Hr } from "../../components/App/Hr";
@@ -28,6 +29,7 @@ const HomePage: FC = () => {
   const { t } = useTranslation();
   const { loggedInUser, isLoadingLoggedInUser } = useLoginWithToken();
   const studioAccess = useFeatureAccess("writingStudio");
+  const readerAccess = useFeatureAccess("reader");
   const reviewsAccess = useFeatureAccess("bookReviews");
   const { startDemo, isPendingDemo, isErrorDemo, errorDemo } = useStartDemo();
   const {
@@ -126,6 +128,12 @@ const HomePage: FC = () => {
             {loggedInUser.fullname || loggedInUser.username}
           </H1>
           <Hr />
+          {readerAccess && (
+            <>
+              <ReaderHomeShelf />
+              <Hr />
+            </>
+          )}
           {studioAccess && (
             <>
               <BookList
