@@ -14,6 +14,7 @@ import { ReaderProgressSettingsModel } from "../../models/reader/readerProgressS
 import { logger } from "../logger/loggerService";
 import { uploadedFileIds } from "../reader/readerUploadLimitService";
 import { addStarterBooks } from "../reader/readerStarterLibraryService";
+import { addStarterManuscripts } from "../book/starterManuscriptService";
 
 export const DEMO_ROLE = "demo";
 export const demoLifetimeMs = () => (Number(process.env.DEMO_LIFETIME_HOURS) || 24) * 60 * 60 * 1000;
@@ -95,6 +96,7 @@ export async function createDemoUser() {
   });
   try {
     await addStarterBooks(user._id as Types.ObjectId);
+    await addStarterManuscripts(user._id as Types.ObjectId);
     const templateId = await findTemplateUserId();
     if (templateId) await copyTemplateData(templateId, user._id as Types.ObjectId);
   } catch (error) {

@@ -10,6 +10,7 @@ import { errorHandler } from "../services/error/errorService";
 
 jest.mock("../services/token/tokenService");
 jest.mock("../services/reader/readerStarterLibraryService", () => ({ addStarterBooks: jest.fn().mockResolvedValue(0) }));
+jest.mock("../services/book/starterManuscriptService", () => ({ addStarterManuscripts: jest.fn().mockResolvedValue(0) }));
 jest.mock("../models/user/userModel", () => ({ UserModel: { findById: jest.fn(), create: jest.fn() } }));
 jest.mock("../controllers/book/bookController", () => ({
   getBooks: (_req: express.Request, res: express.Response) => res.sendStatus(204),
