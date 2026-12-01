@@ -34,3 +34,6 @@ coverage
 .planning-test-cache/
 .annotations-test-cache/
 .test-browsers/
+
+# Local Claude Code browser-pane config
+.claude/launch.json
