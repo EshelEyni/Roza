@@ -7,6 +7,7 @@ import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import rateLimit from "express-rate-limit";
+import { hasUnlimitedAi } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
 import { ReaderConversationModel } from "../../models/reader/readerConversationModel";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
@@ -149,6 +150,7 @@ const sendMessage = asyncErrorCatcher(async (req: Request, res: Response) => {
   if (Buffer.byteLength(JSON.stringify(conversation.turns), "utf8") > readerAiConfig.maxSavedConversationBytes)
     throw new AppError("This saved conversation is too large. Start a new conversation; the original remains saved.", 400);
   const settings = await getReaderAiSettings(getLoggedInUserIdFromReq());
+  if (!hasUnlimitedAi(res)) settings.model = "default";
   const context = await contextFor(book.fileId);
   // Only direct, unambiguous opt-in phrases change the saved preference; the checkbox also allows opting in/out.
   const allow = existing ? existing.spoilersAllowed :

@@ -26,13 +26,22 @@ describe("User Router: GET Actions", () => {
 
   beforeAll(async () => {
     await connectToTestDB();
-    testLoggedInUser = await createTestUser({});
+    testLoggedInUser = await createTestUser({ isAdmin: true });
     token = getLoginTokenStrForTest(testLoggedInUser.id);
   });
 
   afterAll(async () => {
     await deleteTestUser(testLoggedInUser.id);
     await disconnectFromTestDB();
+  });
+
+  it("hides user lookups from non-admins, because they expose emails", async () => {
+    const regular = await createTestUser({});
+    const regularToken = getLoginTokenStrForTest(regular.id);
+    for (const path of ["/", "/" + regular.id, "/username/" + regular.username]) {
+      expect((await request(app).get(path).set("Cookie", [regularToken])).statusCode).toBe(403);
+    }
+    await deleteTestUser(regular.id);
   });
 
   describe("GET /", () => {

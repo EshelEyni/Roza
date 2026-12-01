@@ -1,4 +1,5 @@
 import express from "express";
+import { requireFeature } from "../../middlewares/authGuards/featureAccessMiddleware";
 import {
   getAudiobookConfig,
   createAudiobookChunk,
@@ -12,8 +13,9 @@ import {
 const router = express.Router({ mergeParams: true });
 router.get("/config", getAudiobookConfig);
 router.patch("/narrator", saveAudiobookNarrator);
-router.post("/preview", createAudiobookPreview);
-router.post("/chunks", createAudiobookChunk);
+// OpenAI speech is costly, so only admins can generate it.
+router.post("/preview", requireFeature("aiNarration"), createAudiobookPreview);
+router.post("/chunks", requireFeature("aiNarration"), createAudiobookChunk);
 router.get("/chunks/:chunkId", getAudiobookAudio);
 router.delete("/requests/:requestId", cancelAudiobookRequest);
 export default router;

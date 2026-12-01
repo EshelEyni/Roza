@@ -5,7 +5,9 @@ import { listAnnotations, saveAnnotation, deleteAnnotation } from "../../control
 import { checkUserAuthentication } from "../../middlewares/authGuards/authGuardsMiddleware";
 import { requireFeature } from "../../middlewares/authGuards/featureAccessMiddleware";
 import { MAX_EPUB_SIZE } from "../../services/reader/epubService";
-import { AppError } from "../../services/error/errorService";
+import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
+import { aiQuota, aiRemaining } from "../../middlewares/aiQuota/aiQuotaMiddleware";
+import { limitDemoUploads } from "../../services/demo/demoService";
 import {
   getReaderAccess,
   getReaderBooks,
@@ -68,12 +70,17 @@ router.delete("/:id/flags/:flagId", updateFlag);
 router.post("/:id/flags/:flagId/translation", translateFlag);
 router.get("/keyboard-settings", getKeyboardSettings);
 router.patch("/keyboard-settings", updateKeyboardSettings);
+router.get("/ai-quota", asyncErrorCatcher(async (req, res) => {
+  res.set("Cache-Control", "private, no-store").json({ status: "success", data: await aiRemaining(req, res) });
+}));
 router.get("/ai-settings", getAiSettings);
 router.patch("/ai-settings", updateAiSettings);
 router.get("/", getReaderBooks);
 const readUpload = express.raw({ type: "application/epub+zip", limit: MAX_EPUB_SIZE });
 router.post(
   "/",
+  requireFeature("readerUpload"),
+  limitDemoUploads,
   (req, res, next) => {
     readUpload(req, res, (error: { status?: number } | undefined) => {
       if (error)
@@ -102,7 +109,7 @@ router.get("/:id/conversations", listConversations);
 router.post("/:id/conversations", createConversation);
 router.get("/:id/conversations/:conversationId", getConversation);
 router.delete("/:id/conversations/:conversationId", deleteConversation);
-router.post("/:id/conversations/:conversationId/messages", chatLimiter, sendMessage);
+router.post("/:id/conversations/:conversationId/messages", chatLimiter, aiQuota, sendMessage);
 router.post("/:id/dictionary", lookupReaderDictionary);
 router.get("/:id/file", getReaderFile);
 router.get("/:id", getReaderBook);

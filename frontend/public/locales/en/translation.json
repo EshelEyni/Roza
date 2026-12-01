@@ -642,5 +642,15 @@
         "justify": "Justify"
       }
     }
+  },
+  "demo": {
+    "intro": "Just looking? Explore Roza with sample books. No sign-up needed.",
+    "start": "Try the demo",
+    "starting": "Preparing your demo...",
+    "badge": "Demo",
+    "resetsIn_one": "ends in {{count}} hour",
+    "resetsIn_other": "ends in {{count}} hours",
+    "aiLeft": "{{remaining}} of {{limit}} AI requests left today",
+    "hide": "Hide demo note"
   }
 }

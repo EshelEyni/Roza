@@ -36,7 +36,7 @@ describe("Reader AI settings", () => {
   });
   it("requires authentication and reader access", async () => {
     expect((await request(app).get("/api/reader/ai-settings")).status).toBe(401);
-    mockRoles = ["user"];
+    mockRoles = ["guest"];
     expect(
       (
         await request(app)

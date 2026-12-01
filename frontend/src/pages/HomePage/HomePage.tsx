@@ -16,6 +16,9 @@ import { PageContent } from "../../components/App/PageContent";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { P } from "../../components/App/P";
 import { H1 } from "../../components/App/H1";
+import { Button } from "../../components/Buttons/Button";
+import { ErrorMsg } from "../../components/Msg/ErrorMsg";
+import { useStartDemo } from "../../hooks/reactQuery/update/useStartDemo";
 
 type FormType = "login" | "signup";
 
@@ -25,6 +28,8 @@ const HomePage: FC = () => {
   const { t } = useTranslation();
   const { loggedInUser, isLoadingLoggedInUser } = useLoginWithToken();
   const studioAccess = useFeatureAccess("writingStudio");
+  const reviewsAccess = useFeatureAccess("bookReviews");
+  const { startDemo, isPendingDemo, isErrorDemo, errorDemo } = useStartDemo();
   const {
     books,
     errorBooks,
@@ -55,7 +60,7 @@ const HomePage: FC = () => {
     isNoReviews,
     isReviewsAvailable,
   } = useGetBookReviews({
-    enabled: !!loggedInUser,
+    enabled: reviewsAccess,
     limit: 9,
     sort: "-sortOrder",
   });
@@ -75,6 +80,10 @@ const HomePage: FC = () => {
     setOpenedForm(openedForm === "login" ? "signup" : "login");
   }
 
+  function onStartDemo() {
+    startDemo(undefined, { onSuccess: () => navigate("/reader") });
+  }
+
   function onGoToProfile() {
     if (!loggedInUser) return;
     navigate(`/profile`);
@@ -85,6 +94,13 @@ const HomePage: FC = () => {
       {isLoadingLoggedInUser && <Loader />}
       {!loggedInUser && !isLoadingLoggedInUser && (
         <section className="mt-12 flex w-[min(440px,calc(100%-32px))] flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <P className="font-[Georgia,serif] text-base text-[color:var(--roza-ink-2)]">{t("demo.intro")}</P>
+            <Button type="button" variant="primary" disabled={isPendingDemo} onClick={onStartDemo}>
+              {isPendingDemo ? t("demo.starting") : t("demo.start")}
+            </Button>
+            {isErrorDemo && <ErrorMsg msg={errorDemo?.message} />}
+          </div>
           {openedForm === "login" && <LoginForm />}
           {openedForm === "signup" && <SignupForm />}
 
@@ -125,6 +141,7 @@ const HomePage: FC = () => {
               <Hr />
             </>
           )}
+          {reviewsAccess && (
           <BookReviewList
             reviews={slicedReviews}
             errorReviews={errorReviews}
@@ -135,6 +152,7 @@ const HomePage: FC = () => {
             isReviewsAvailable={isReviewsAvailable}
             isHomePage={true}
           />
+          )}
         </PageContent>
       )}
     </Main>

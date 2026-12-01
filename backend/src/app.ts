@@ -26,6 +26,8 @@ import { startServerTiming } from "./services/serverTiming";
 const isProdEnv = process.env.NODE_ENV === "production";
 
 const app = express();
+// Production runs behind one nginx hop. req.ip must be the visitor, not nginx, for per-IP limits.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? (isProdEnv ? 1 : 0)));
 app.use(compression());
 
 app.use(helmet());

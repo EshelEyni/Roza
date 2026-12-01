@@ -53,8 +53,8 @@ describe("Reader access and isolation", () => {
     expect((await request(app).get("/api/reader/access")).status).toBe(401);
   });
 
-  it("denies a regular or legacy account with the previously allowed ID", async () => {
-    mockRoles = ["user"];
+  it("denies an unknown-role or legacy account with the previously allowed ID", async () => {
+    mockRoles = ["guest"];
     expect(
       (await request(app).get("/api/reader/access").set("Authorization", "test")).body.data.enabled,
     ).toBe(false);

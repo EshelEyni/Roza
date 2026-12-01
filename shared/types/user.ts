@@ -19,6 +19,7 @@ export interface User {
   email: string;
   language: Language;
   roles: string[];
+  demoExpiresAt?: string;
   lastVisitedPage: string;
   entityFilterOrder: {
     books: string;

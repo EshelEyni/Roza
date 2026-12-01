@@ -9,6 +9,7 @@ require("dotenv").config();
 import mongoose from "mongoose";
 import app from "./app";
 import { AppError } from "./services/error/errorService";
+import { startDemoCleanup } from "./services/demo/demoService";
 
 const { DB_URL } = process.env;
 if (!DB_URL) throw new AppError("DB_URL URL is not defined.", 500);
@@ -19,6 +20,7 @@ mongoose
   .connect(DB_URL, { dbName })
   .then(() => {
     logger.info("Connected to MongoDB.");
+    if (process.env.NODE_ENV !== "test") void startDemoCleanup()();
   })
   .catch(error => {
     logger.error("Failed to connect to MongoDB:", error);

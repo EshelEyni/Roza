@@ -119,7 +119,7 @@ describe("Reader conversations", () => {
   });
   it("requires authentication and the Reader feature role", async () => {
     expect((await request(app).get(base)).status).toBe(401);
-    mockRoles = ["user"];
+    mockRoles = ["guest"];
     expect((await request(app).post(base).set("Authorization", "test").send({})).status).toBe(403);
     expect(ReaderBookModel.findOne).not.toHaveBeenCalled();
   });

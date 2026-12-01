@@ -48,6 +48,7 @@ const routes: Route[] = [
   },
   {
     path: "/reviews",
+    feature: "bookReviews",
     component: BookReviewsPage,
     authRequired: true,
     provider: BookReviewsProvider,
@@ -60,12 +61,14 @@ const routes: Route[] = [
   },
   {
     path: "review/:id",
+    feature: "bookReviews",
     component: BookReviewDetails,
     authRequired: true,
     provider: BookReviewProvider,
   },
   {
     path: "review-edit/:id",
+    feature: "bookReviews",
     component: BookReviewEdit,
     authRequired: true,
     provider: BookReviewProvider,

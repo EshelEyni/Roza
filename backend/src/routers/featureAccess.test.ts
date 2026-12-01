@@ -30,11 +30,11 @@ app.use("/api/dev-board", devBoardRouter);
 app.use("/api/reader", readerRouter);
 app.use(errorHandler);
 
-function account(id: string, roles?: unknown) {
+function account(id: string, roles?: unknown, demoExpiresAt = new Date(Date.now() + 60_000)) {
   (tokenService.getTokenFromRequest as jest.Mock).mockImplementation(req => req.headers.authorization);
   (tokenService.verifyToken as jest.Mock).mockResolvedValue({ id, timeStamp: 1 });
   (UserModel.findById as jest.Mock).mockReturnValue({
-    setOptions: () => ({ exec: async () => ({ roles, changedPasswordAfter: () => false }) }),
+    setOptions: () => ({ exec: async () => ({ roles, demoExpiresAt, changedPasswordAfter: () => false }) }),
   });
 }
 
@@ -70,7 +70,26 @@ describe("role-based feature access", () => {
     }
   });
 
-  it.each([[["user"]], [undefined], ["admin"]])("denies a demoted or legacy account (%j) using its existing session", async roles => {
+  it.each([[["user"]], [["demo"]]])("opens the reader and Writing Studio, but not admin areas, to %j", async roles => {
+    account(otherId, roles);
+    for (const path of ["/api/book", "/api/book/manuscripts"]) {
+      expect((await request(app).get(path).set("Authorization", "session")).status).toBe(204);
+    }
+    expect((await request(app).get(readerPath).set("Authorization", "session")).body.data.enabled).toBe(true);
+    for (const path of ["/api/dev-board/access", "/api/auth/features/staging-room", "/api/auth/features/local-audiobooks"]) {
+      expect((await request(app).get(path).set("Authorization", "session")).status).toBe(403);
+    }
+    expect((await request(app).post(studio + "/epub").set("Authorization", "session")).status).toBe(403);
+    expect((await request(app).put(studio + "/publication").set("Authorization", "session")).status).toBe(403);
+    expect((await request(app).post("/api/reader/" + otherId + "/audiobook/chunks").set("Authorization", "session")).status).toBe(403);
+  });
+
+  it("ends an expired demo session", async () => {
+    account(otherId, ["demo"], new Date(Date.now() - 1000));
+    expect((await request(app).get("/api/book").set("Authorization", "session")).status).toBe(401);
+  });
+
+  it.each([[undefined], ["admin"], [["guest"]]])("denies a demoted or legacy account (%j) using its existing session", async roles => {
     account(priorReaderId, ["admin"]);
     expect((await request(app).get("/api/book").set("Authorization", "same-session")).status).toBe(204);
     account(priorReaderId, roles);

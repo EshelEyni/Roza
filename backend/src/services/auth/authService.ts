@@ -5,6 +5,7 @@ import { AppError } from "../error/errorService";
 import { isValidMongoId } from "../util/utilService";
 import tokenService from "../token/tokenService";
 import { IUser } from "../../types/iTypes";
+import { isDemoExpired } from "../demo/demoService";
 
 type UserAuthResult = { user: User; token: string };
 
@@ -25,6 +26,7 @@ async function loginWithToken(loginToken: string): Promise<UserAuthResult> {
   if (!isValidMongoId(id)) throw new AppError("Invalid Id", 400);
   const user = await UserModel.findById(id);
   if (!user) throw new AppError("User not found", 404);
+  if (isDemoExpired(user)) throw new AppError("This demo session has ended.", 401);
   return { user: user as unknown as User, token: tokenService.signToken(user.id) };
 }
 

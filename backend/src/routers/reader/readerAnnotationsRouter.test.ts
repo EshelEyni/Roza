@@ -59,7 +59,7 @@ describe("saved reader annotations", () => {
   });
   it("requires authentication and enabled reader access", async () => {
     expect((await request(app).get(base)).status).toBe(401);
-    mockRoles = ["user"];
+    mockRoles = ["guest"];
     expect((await request(app).put(base).set("Authorization", "test").send(data)).status).toBe(403);
     expect(ReaderBookModel.exists).not.toHaveBeenCalled();
   });

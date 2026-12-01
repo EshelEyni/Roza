@@ -37,13 +37,14 @@ export function useMainNavLinks(): MainNavLink[] {
   const readerAccess = useFeatureAccess("reader");
   const studioAccess = useFeatureAccess("writingStudio");
   const devBoardAccess = useFeatureAccess("devBoard");
+  const reviewsAccess = useFeatureAccess("bookReviews");
   const stagingRoomAccess = useStagingRoomAccess();
 
   const links: MainNavLink[] = [
     { name: t("home"), icon: <GiHouse />, link: "/home" },
     { name: t("profile"), icon: <RiUserFill />, link: "/profile" },
-    { name: t("myReviewsNav"), icon: <GiNotebook />, link: "/reviews" },
   ];
+  if (reviewsAccess) links.push({ name: t("myReviewsNav"), icon: <GiNotebook />, link: "/reviews" });
   if (readerAccess)
     links.push({
       name: t("reader.nav"),

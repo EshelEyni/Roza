@@ -13,6 +13,7 @@ export interface IUser extends Document {
   passwordResetExpires?: Date;
   fullname: string;
   roles: string[];
+  demoExpiresAt?: Date;
   lastVisitedPage: string;
   entityFilterOrder: {
     books: string;

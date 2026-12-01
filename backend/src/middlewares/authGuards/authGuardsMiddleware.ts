@@ -4,6 +4,7 @@ import { UserModel } from "../../models/user/userModel";
 import tokenService from "../../services/token/tokenService";
 import { isValidMongoId } from "../../services/util/utilService";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
+import { isDemoExpired } from "../../services/demo/demoService";
 
 const checkUserAuthentication = asyncErrorCatcher(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -21,6 +22,8 @@ const checkUserAuthentication = asyncErrorCatcher(
     const changedPasswordAfter = currentUser.changedPasswordAfter(timeStamp);
     if (changedPasswordAfter)
       return next(new AppError("User recently changed password! Please log in again.", 401));
+    if (isDemoExpired(currentUser))
+      return next(new AppError("This demo session has ended. Start a new demo to continue.", 401));
     res.locals.authenticatedRoles = currentUser.roles;
     next();
   },

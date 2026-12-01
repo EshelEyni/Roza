@@ -4,6 +4,7 @@ import { getLoggedInUserIdFromReq } from "../../services/ALSService";
 import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
 import { askReaderAi } from "../../services/reader/readerAiService";
 import { getReaderAiSettings } from "../../services/reader/readerAiSettingsService";
+import { hasUnlimitedAi } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 
 export const editingActions = {
   grammar:
@@ -60,6 +61,7 @@ export const editChapterText = asyncErrorCatcher(
       throw new AppError("Chapter not found", 404);
     const { text, instructions } = editingRequest(req.body);
     const settings = await getReaderAiSettings(userId);
+    if (!hasUnlimitedAi(res)) settings.model = "default";
     const revision = await askReaderAi(
       instructions,
       [{ role: "user", content: text }],

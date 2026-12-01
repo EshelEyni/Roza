@@ -50,6 +50,12 @@ async function signup(userCredentials: UserCredenitials): Promise<User> {
   return user;
 }
 
+/** Starts a temporary demo guest. It is not remembered for offline use, because it expires. */
+async function startDemo(): Promise<User> {
+  const response = (await httpService.post(`${baseUrl}/demo`, {})) as unknown as JsendResponse;
+  return handleServerResponseData<User>(response);
+}
+
 async function logout(): Promise<void> {
   await axios.post(`/api/${baseUrl}/logout`, null, { withCredentials: true });
   await rememberOfflineAccount(null);
@@ -85,4 +91,5 @@ export default {
   loginWithToken,
   update,
   updatePassword,
+  startDemo,
 };

@@ -51,6 +51,8 @@ const userSchema: Schema<IUser> = new Schema(
       },
     },
     roles: { type: [String], default: ["user"] },
+    // Set only on temporary "Try the demo" guests. Expired guests are purged hourly.
+    demoExpiresAt: { type: Date },
     lastVisitedPage: { type: String, default: "" },
     language: { type: String, default: "" },
     entityFilterOrder: {

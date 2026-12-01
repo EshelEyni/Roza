@@ -47,7 +47,7 @@ describe("User keyboard settings", () => {
   });
   it("requires authentication and reader access", async () => {
     expect((await request(app).get(endpoint)).status).toBe(401);
-    mockRoles = ["user"];
+    mockRoles = ["guest"];
     expect(
       (
         await request(app)

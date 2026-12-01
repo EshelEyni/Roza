@@ -3,6 +3,8 @@ import { User, UserCredenitials } from "../../../../shared/types/user";
 import authService from "../../services/auth/authService";
 import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
+import { createDemoUser, demoLifetimeMs } from "../../services/demo/demoService";
+import tokenService from "../../services/token/tokenService";
 
 const login = asyncErrorCatcher(async (req: Request, res: Response) => {
   const { username, password } = req.body;
@@ -37,6 +39,13 @@ const signup = asyncErrorCatcher(async (req: Request, res: Response) => {
   if (!isValid) throw new AppError(msg, 400);
   const { user, token } = await authService.signup(userCreds);
   _sendUserTokenSuccessResponse(res, token, user, 201);
+});
+
+/** Starts a temporary guest account with its own copy of the demo content. */
+const startDemo = asyncErrorCatcher(async (_req: Request, res: Response) => {
+  const user = await createDemoUser();
+  const token = tokenService.signToken(user.id);
+  _sendUserTokenSuccessResponse(res, token, user as unknown as User, 201, demoLifetimeMs());
 });
 
 const logout = asyncErrorCatcher(async (req: Request, res: Response) => {
@@ -81,10 +90,15 @@ const resetPassword = asyncErrorCatcher(async (req: Request, res: Response) => {
   _sendUserTokenSuccessResponse(res, newToken, user);
 });
 
-const _sendUserTokenSuccessResponse = (res: Response, token: string, user: User, status = 200) => {
-  const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000;
+const _sendUserTokenSuccessResponse = (
+  res: Response,
+  token: string,
+  user: User,
+  status = 200,
+  lifetimeMs = 90 * 24 * 60 * 60 * 1000,
+) => {
   res.cookie("loginToken", token, {
-    expires: new Date(Date.now() + NINETY_DAYS),
+    expires: new Date(Date.now() + lifetimeMs),
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     // secure: true,
@@ -113,4 +127,4 @@ const _validateUserCreds = (userCreds: UserCredenitials) => {
   return { isValid: true, msg: "" };
 };
 
-export { login, loginWithToken, signup, logout, resetPassword, updatePassword };
+export { login, loginWithToken, signup, startDemo, logout, resetPassword, updatePassword };

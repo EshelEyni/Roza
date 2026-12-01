@@ -15,6 +15,7 @@ import { useOfflineBooks } from "./hooks/useOfflineBooks";
 import { AuthGuard } from "./guards/AuthGuard";
 import { Route as TypeOfRoute } from "./types/app";
 import { AppHeader } from "./components/App/AppHeader";
+import { DemoBanner } from "./components/App/DemoBanner";
 import { useUpdateUser } from "./hooks/reactQuery/update/useUpdateUser";
 import { safeReturnPath } from "./services/readerMode";
 import { DEFAULT_FAVICON, READER_FAVICON, useFavicon } from "./hooks/useFavicon";
@@ -172,6 +173,7 @@ function App() {
       }
     >
       {!isReaderOpen && !isStudioOpen && <AppHeader />}
+      <DemoBanner />
       <Suspense fallback={<Loader isPageLoader={true} />}>
         <Routes>
           <Route index element={<Navigate replace to="/home" />} />

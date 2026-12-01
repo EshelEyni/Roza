@@ -121,7 +121,7 @@ describe("backend-only audiobook API", () => {
   });
   it("requires authentication, reader access and ownership for every endpoint", async () => {
     expect((await request(app).get(base + "/config")).status).toBe(401);
-    mockRoles = ["user"];
+    mockRoles = ["guest"];
     expect((await get(base + "/config")).status).toBe(403);
     mockRoles = ["admin"];
     mockUser = "507f1f77bcf86cd799439012";

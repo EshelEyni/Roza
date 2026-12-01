@@ -30,7 +30,7 @@ describe("Review Router", () => {
   let user: User, token: string;
   beforeAll(async () => {
     await connectToTestDB();
-    user = await createTestUser();
+    user = await createTestUser({ isAdmin: true });
     token = getLoginTokenStrForTest(user.id);
 
     await BookReviewModel.insertMany(
@@ -39,6 +39,12 @@ describe("Review Router", () => {
         userId: user.id,
       }),
     );
+  });
+
+  it("is limited to admins", async () => {
+    const regular = await createTestUser();
+    const response = await request(app).get("/").set("Cookie", [getLoginTokenStrForTest(regular.id)]);
+    expect(response.status).toBe(403);
   });
 
   afterAll(async () => {

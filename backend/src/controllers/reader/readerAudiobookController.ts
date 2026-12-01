@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { canAccessFeature } from "../../config/featureAccess";
 import mongoose from "mongoose";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
@@ -79,18 +80,19 @@ function metadata(
 }
 export const getAudiobookConfig = asyncErrorCatcher(async (req: Request, res: Response) => {
   const owner = await ownedBook(req);
+  const allowed = canAccessFeature("aiNarration", res.locals.authenticatedRoles);
   const config = readerSpeechConfig();
   res.setHeader("Cache-Control", "no-store");
   res.json({
     status: "success",
     data: {
-      enabled: config.enabled,
+      enabled: config.enabled && allowed,
       narrator: owner.narrator,
       previewText: readerSpeechPreviewText,
-      available: config.available,
+      available: config.available && allowed,
       provider: "openai",
       model: config.model,
-      unavailableReason: !config.enabled ? "disabled" : !config.key ? "not_configured" : null,
+      unavailableReason: !config.enabled || !allowed ? "disabled" : !config.key ? "not_configured" : null,
       voices: readerSpeechVoices,
       defaultVoice: "marin",
       maxChars: readerSpeechLimits.maxChars,

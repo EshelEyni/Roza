@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FiPlus, FiUpload } from "react-icons/fi";
 import { useQueryClient } from "@tanstack/react-query";
 import readerApiService from "../../services/readerApiService";
+import { useFeatureAccess } from "../../hooks/useFeatureAccess";
 
 export function ReaderUpload({ compact = false, sheet = false }: { compact?: boolean; sheet?: boolean }) {
   const { t } = useTranslation();
@@ -11,6 +12,7 @@ export function ReaderUpload({ compact = false, sheet = false }: { compact?: boo
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const canUpload = useFeatureAccess("readerUpload");
 
   async function onUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -35,6 +37,8 @@ export function ReaderUpload({ compact = false, sheet = false }: { compact?: boo
   }
 
   const Icon = compact ? FiPlus : FiUpload;
+  // Demo guests read the books they were given; they cannot add their own.
+  if (!canUpload) return null;
   return (
     <div className={"reader-upload" + (compact ? " reader-upload-compact" : sheet ? " reader-upload-sheet" : "")}>
       <input
