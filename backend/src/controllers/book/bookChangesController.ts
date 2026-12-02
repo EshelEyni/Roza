@@ -19,7 +19,7 @@ type Doc = Record<string, unknown>;
 type Item = Doc & { _id: Types.ObjectId };
 
 const collections: BookCollection[] = ["chapters", "characters", "themes", "plotlines", "notes"];
-const bookFields = ["name", "filterBy", "isReadMode", "wordGoal", "taskBoard"] as const;
+const bookFields = ["name", "language", "filterBy", "isReadMode", "wordGoal", "taskBoard"] as const;
 const maxChanges = 1000;
 const fieldName = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
 const objectIdPattern = /^[a-f0-9]{24}$/i;
@@ -144,6 +144,8 @@ const saveBookChanges = asyncErrorCatcher(async (req: Request, res: Response, _n
       const keys = Object.keys(set);
       if (!keys.length || keys.some(key => !(bookFields as readonly string[]).includes(key)))
         fail("Invalid book change.");
+      if ("language" in set && set.language !== "en" && set.language !== "he")
+        fail("Invalid book language.");
       const doc = new BookModel({ userId: userObjectId, name: book.name, ...set });
       validate(doc);
       const values = castFields(doc, keys);

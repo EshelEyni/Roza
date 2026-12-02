@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useEffect, useId, useRef, useState } from "react";
 import "../Modals/confirmDialog.css";
 import { parseGoToLine } from "./goToLineInput";
@@ -12,6 +13,7 @@ export function ReadingGoToLine({
   onGo: (line: number) => void;
   onCancel: () => void;
 }) {
+  const t = useStudioTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
@@ -27,7 +29,7 @@ export function ReadingGoToLine({
   const go = () => {
     const line = parseGoToLine(value, total);
     if (line) return onGo(line);
-    setError(total ? `Enter a whole line number from ${range}.` : "This text has no lines yet.");
+    setError(total ? t("Enter a whole line number from {0}.", range) : t("This text has no lines yet."));
     input.current?.focus();
     input.current?.select();
   };
@@ -49,8 +51,8 @@ export function ReadingGoToLine({
           go();
         }}
       >
-        <h2 id={`${id}-title`}>Go to line</h2>
-        <label htmlFor={id}>Line number</label>
+        <h2 id={`${id}-title`}>{t("Go to line")}</h2>
+        <label htmlFor={id}>{t("Line number")}</label>
         <input
           ref={input}
           id={id}
@@ -68,15 +70,11 @@ export function ReadingGoToLine({
           }}
         />
         <p id={`${id}-range`} className="ws-go-to-line-range">
-          {error ? <span role="alert">{error}</span> : `Lines ${range}`}
+          {error ? <span role="alert">{error}</span> : t("Lines {0}", range)}
         </p>
         <div className="app-confirm-actions">
-          <button type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="submit" className="app-confirm-action">
-            Go
-          </button>
+          <button type="button" onClick={onCancel}>{t("Cancel")}</button>
+          <button type="submit" className="app-confirm-action">{t("Go")}</button>
         </div>
       </form>
     </dialog>

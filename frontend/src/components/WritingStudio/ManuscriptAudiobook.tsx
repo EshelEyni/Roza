@@ -1,3 +1,4 @@
+import { useStudioLanguageAttributes, useStudioTranslation } from "./studioLanguage";
 import "../Reader/Audiobook/audiobook.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -40,6 +41,8 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
   onClose: () => void;
   onPositionChange: (range: Range) => void;
 }) {
+  const t = useStudioTranslation();
+  const languageAttributes = useStudioLanguageAttributes();
   const { section, editable, ranges, wordRanges } = narration;
   const audio = useReaderAudiobook(async () => section, undefined, undefined, { preserveSystemPosition: true, localBookId: localId, manuscriptId });
   const [dialog, setDialog] = useState<"voice" | "export" | "offline">();
@@ -167,7 +170,7 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
   const openVoices = () => {
     resumeAfterVoice.current = audio.playing;
     // System voice previews share the speech queue, so release the paused utterance first.
-    audio.pause("Paused while choosing a narrator", false);
+    audio.pause(t("Paused while choosing a narrator"), false);
     setDialog("voice");
   };
   const prepareChapter = async () => {
@@ -194,30 +197,30 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
     switchedPresentation.current = true;
     setMinimized(!minimized);
   };
-  const playLabel = audio.playing ? "Pause narration" : "Play narration";
+  const playLabel = audio.playing ? t("Pause narration") : t("Play narration");
   const playIcon = audio.playing ? <FiPause fill="currentColor" /> : <FiPlay fill="currentColor" />;
   const canPlay = ready && audio.available;
   useAudiobookSpaceShortcut(!dialog, canPlay, toggle);
 
-  const offlineStatus = offlinePercent === null ? "" : `Saving for offline… ${offlinePercent}%`;
+  const offlineStatus = offlinePercent === null ? "" : t("Saving for offline… {0}%", offlinePercent);
 
   const player = minimized ? createPortal(
-    <div className="ws-header-audio-player" role="group" aria-label="Minimized audiobook player">
-      <button ref={restoreButton} type="button" aria-label="Restore mini player" title="Restore mini player" onClick={changePresentation}><FiMaximize2 /></button>
+    <div className="ws-header-audio-player" role="group" aria-label={t("Minimized audiobook player")}>
+      <button ref={restoreButton} type="button" aria-label={t("Restore mini player")} title={t("Restore mini player")} onClick={changePresentation}><FiMaximize2 /></button>
       <button type="button" aria-label={playLabel} title={playLabel} disabled={!canPlay}
         onMouseDown={event => event.preventDefault()} onClick={toggle}>{playIcon}</button>
-      <button type="button" aria-label="Close mini player" title="Stop and close" onClick={onClose}><FiX /></button>
+      <button type="button" aria-label={t("Close mini player")} title={t("Stop and close")} onClick={onClose}><FiX /></button>
       {offlineStatus && <span role="status" aria-label={offlineStatus} title={offlineStatus}>{offlinePercent}%</span>}
     </div>,
     header,
   ) : createPortal(
-    <div ref={panel} className="reader-audiobook ws-floating-audio" dir="ltr" role="region" aria-label="Audiobook mini player"
+    <div ref={panel} className="reader-audiobook ws-floating-audio" {...languageAttributes} dir="ltr" role="region" aria-label={t("Audiobook mini player")}
       style={{ left: position?.x, top: position?.y }}
       onKeyDown={event => {
         if (event.key === "Escape" && !dialog) { event.stopPropagation(); onClose(); }
       }}>
       <header className="ws-floating-audio-header">
-        <button type="button" className="ws-floating-audio-grip" aria-label="Move mini player with arrow keys" title="Drag to move"
+        <button type="button" className="ws-floating-audio-grip" aria-label={t("Move mini player with arrow keys")} title={t("Drag to move")}
           onPointerDown={event => {
             if (event.button !== 0 || !panel.current) return;
             const box = panel.current.getBoundingClientRect();
@@ -241,15 +244,15 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
             event.preventDefault();
             setPosition(fitPlayer(panel.current, { x: position.x + step.x, y: position.y + step.y }));
           }}>
-          <FiMove aria-hidden="true" /><span dir="auto">{section.title || "Audiobook"}</span>
+          <FiMove aria-hidden="true" /><span dir="auto">{section.title || t("Audiobook")}</span>
         </button>
-        <button ref={minimizeButton} type="button" className="audiobook-control" aria-label="Minimize to header" title="Minimize to header" onClick={changePresentation}><FiMinimize2 /></button>
-        <button type="button" className="audiobook-control" aria-label="Close mini player" title="Stop and close" onClick={onClose}><FiX /></button>
+        <button ref={minimizeButton} type="button" className="audiobook-control" aria-label={t("Minimize to header")} title={t("Minimize to header")} onClick={changePresentation}><FiMinimize2 /></button>
+        <button type="button" className="audiobook-control" aria-label={t("Close mini player")} title={t("Stop and close")} onClick={onClose}><FiX /></button>
       </header>
 
       <div className="audiobook-progress-row">
-        <span title="Estimated elapsed time">{audiobookTime(progress * secondsPerWord)}</span>
-        <input type="range" min={0} max={Math.max(1, section.totalWords)} value={progress} disabled={!ready} aria-label="Chapter progress"
+        <span title={t("Estimated elapsed time")}>{audiobookTime(progress * secondsPerWord)}</span>
+        <input type="range" min={0} max={Math.max(1, section.totalWords)} value={progress} disabled={!ready} aria-label={t("Chapter progress")}
           aria-valuetext={Math.round(100 * progress / Math.max(1, section.totalWords)) + "% of chapter"}
           onPointerDown={() => { seeking.current = true; }}
           onChange={event => {
@@ -258,28 +261,28 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
           }}
           onPointerUp={event => { seeking.current = false; setSeekDraft(undefined); seek(Number(event.currentTarget.value)); }}
           onPointerCancel={() => { seeking.current = false; setSeekDraft(undefined); }} />
-        <span title="Estimated total chapter time">{audiobookTime(section.totalWords * secondsPerWord)}</span>
+        <span title={t("Estimated total chapter time")}>{audiobookTime(section.totalWords * secondsPerWord)}</span>
       </div>
 
       <div className="ws-floating-audio-controls">
         <div className="audiobook-transport">
-          <button type="button" className="audiobook-control" aria-label="Chapter start" title="Chapter start" disabled={!ready} onClick={() => seek(0)}><FiSkipBack /></button>
-          <button type="button" className="audiobook-control" aria-label="Previous sentence" title="Previous sentence" disabled={!ready || !audio.index} onClick={() => move(-1)}><FiRewind /></button>
-          <button type="button" className="audiobook-play" aria-label={playLabel} title={audio.playing ? "Pause" : "Play or resume"}
+          <button type="button" className="audiobook-control" aria-label={t("Chapter start")} title={t("Chapter start")} disabled={!ready} onClick={() => seek(0)}><FiSkipBack /></button>
+          <button type="button" className="audiobook-control" aria-label={t("Previous sentence")} title={t("Previous sentence")} disabled={!ready || !audio.index} onClick={() => move(-1)}><FiRewind /></button>
+          <button type="button" className="audiobook-play" aria-label={playLabel} title={audio.playing ? t("Pause") : t("Play or resume")}
             disabled={!canPlay} onMouseDown={event => event.preventDefault()} onClick={toggle}>
             {playIcon}
           </button>
-          <button type="button" className="audiobook-control" aria-label="Next sentence" title="Next sentence" disabled={!ready || audio.index >= section.sentences.length - 1} onClick={() => move(1)}><FiFastForward /></button>
-          <button type="button" className="audiobook-control" aria-label="Last sentence" title="Last sentence" disabled={!ready}
+          <button type="button" className="audiobook-control" aria-label={t("Next sentence")} title={t("Next sentence")} disabled={!ready || audio.index >= section.sentences.length - 1} onClick={() => move(1)}><FiFastForward /></button>
+          <button type="button" className="audiobook-control" aria-label={t("Last sentence")} title={t("Last sentence")} disabled={!ready}
             onClick={() => seek(section.sentences.at(-1)?.startWord || 0)}><FiSkipForward /></button>
-          <button type="button" className="audiobook-control" aria-label="Stop narration" title="Stop" disabled={!ready}
+          <button type="button" className="audiobook-control" aria-label={t("Stop narration")} title={t("Stop")} disabled={!ready}
             onClick={() => { positionChosen.current = false; setFollowing(false); audio.stop(); editable.focus({ preventScroll: true }); }}><FiSquare /></button>
         </div>
-        <button ref={voiceButton} type="button" className="audiobook-voice-trigger" aria-label="Choose narrator voice"
-          title="Choose narrator" aria-haspopup="dialog" onClick={openVoices}>
+        <button ref={voiceButton} type="button" className="audiobook-voice-trigger" aria-label={t("Choose narrator voice")}
+          title={t("Choose narrator")} aria-haspopup="dialog" onClick={openVoices}>
           <FiActivity aria-hidden="true" />
           <span className="audiobook-voice-text">
-            <span className="audiobook-voice-name">{audio.voice || audio.engine !== "system" ? narrator.name : "System voice"}</span>
+            <span className="audiobook-voice-name">{audio.voice || audio.engine !== "system" ? narrator.name : t("System voice")}</span>
             <span className="audiobook-voice-detail-line">{narrator.detail}</span>
           </span>
         </button>
@@ -287,24 +290,23 @@ function ManuscriptPlayback({ narration, localId, manuscriptId, markedSentence, 
           <button type="button" className="audiobook-control" aria-label={mute ? "Unmute" : "Mute"} title={mute ? "Unmute" : "Mute"}
             onClick={() => audio.changeVolume(mute ? lastVolume.current : 0)}>{mute ? <FiVolumeX /> : <FiVolume2 />}</button>
           <div className="ws-floating-audio-volume">
-            <input type="range" min={0} max={1} step={0.05} value={audio.volume} aria-label="Volume" aria-valuetext={volumePercent}
+            <input type="range" min={0} max={1} step={0.05} value={audio.volume} aria-label={t("Volume")} aria-valuetext={volumePercent}
               onChange={event => { const value = Number(event.target.value); if (value > 0) lastVolume.current = value; audio.changeVolume(value); }} />
             <span className="ws-floating-audio-volume-tooltip" aria-hidden="true">{volumePercent}</span>
           </div>
-          <button type="button" className="audiobook-speed-button" aria-label="Reading speed" aria-expanded={speedOpen} onClick={() => setSpeedOpen(!speedOpen)}>{audio.speed}×</button>
-          <button type="button" className="audiobook-control" aria-label="Save for offline" title="Save for offline" onClick={() => setDialog("offline")}><FiArrowDownCircle /></button>
-          <button type="button" className="audiobook-control" aria-label="Export audio" title="Export audio" onClick={() => setDialog("export")}><FiDownload /></button>
+          <button type="button" className="audiobook-speed-button" aria-label={t("Reading speed")} aria-expanded={speedOpen} onClick={() => setSpeedOpen(!speedOpen)}>{audio.speed}×</button>
+          <button type="button" className="audiobook-control" aria-label={t("Save for offline")} title={t("Save for offline")} onClick={() => setDialog("offline")}><FiArrowDownCircle /></button>
+          <button type="button" className="audiobook-control" aria-label={t("Export audio")} title={t("Export audio")} onClick={() => setDialog("export")}><FiDownload /></button>
         </div>
       </div>
-      {speedOpen && <label className="ws-floating-audio-speed">Reading speed
-        <input type="range" min={0.5} max={2.5} step={0.1} value={audio.speed} onChange={event => audio.changeSpeed(Number(event.target.value))} />
+      {speedOpen && <label className="ws-floating-audio-speed">{t("Reading speed")}<input type="range" min={0.5} max={2.5} step={0.1} value={audio.speed} onChange={event => audio.changeSpeed(Number(event.target.value))} />
       </label>}
       <div className="ws-floating-audio-status" role="status">
-        {audio.error || audio.narratorWarning || (audio.loading ? "Preparing narration…"
-          : !section.totalWords ? "This draft has no text to narrate."
-          : !audio.narratorLoaded ? "Loading narrator…"
-          : !audio.available ? "Narration is unavailable. Choose a narrator voice."
-          : audio.ended ? "Chapter narration complete." : audio.status)}
+        {audio.error || audio.narratorWarning || (audio.loading ? t("Preparing narration…")
+          : !section.totalWords ? t("This draft has no text to narrate.")
+          : !audio.narratorLoaded ? t("Loading narrator…")
+          : !audio.available ? t("Narration is unavailable. Choose a narrator voice.")
+          : audio.ended ? t("Chapter narration complete.") : audio.status)}
       </div>
       {offlineStatus && <div className="ws-floating-audio-status" role="status">{offlineStatus}</div>}
       {dialog === "voice" && audio.narratorLoaded && <ReaderAudiobookVoices voices={audio.voices} selected={audio.voice} engine={audio.engine}
@@ -342,6 +344,7 @@ export function ManuscriptAudiobook({ chapter, header, root, markedSentence, ope
   onOpenChange: (open: boolean) => void;
   onPositionChange: (range: Range) => void;
 }) {
+  const t = useStudioTranslation();
   const [narration, setNarration] = useState<Narration>();
   useEffect(() => {
     if (!open) {
@@ -364,7 +367,7 @@ export function ManuscriptAudiobook({ chapter, header, root, markedSentence, ope
   return (
     <>
       {createPortal(
-        <button type="button" className="ws-audiobook-launch" aria-label="Audiobook" title="Audiobook" aria-expanded={open}
+        <button type="button" className="ws-audiobook-launch" aria-label={t("Audiobook")} title={t("Audiobook")} aria-expanded={open}
           onMouseDown={event => event.preventDefault()} onClick={open ? close : () => onOpenChange(true)}>
           <FiHeadphones aria-hidden="true" />
         </button>,

@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useEffect, useId, useRef, useState } from "react";
 import "../Modals/confirmDialog.css";
 
@@ -11,6 +12,7 @@ export function ChapterFormatDialog({
   onApply: (format: Format) => void;
   onClose: () => void;
 }) {
+  const t = useStudioTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState(value);
   const title = useId(),
@@ -32,12 +34,10 @@ export function ChapterFormatDialog({
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <h2 id={title}>Chapter Format</h2>
-      <p id={description}>
-        Choose how you write this chapter. Each chapter can use its own format.
-      </p>
+      <h2 id={title}>{t("Chapter Format")}</h2>
+      <p id={description}>{t("Choose how you write this chapter. Each chapter can use its own format.")}</p>
       <fieldset>
-        <legend>Writing format</legend>
+        <legend>{t("Writing format")}</legend>
         <label className="ws-format-choice">
           <input
             type="radio"
@@ -46,10 +46,8 @@ export function ChapterFormatDialog({
             onChange={() => setFormat("prose")}
           />
           <span>
-            <strong>Prose</strong>
-            <small>
-              Traditional paragraphs and rich text for novels and stories.
-            </small>
+            <strong>{t("Prose")}</strong>
+            <small>{t("Traditional paragraphs and rich text for novels and stories.")}</small>
           </span>
         </label>
         <label className="ws-format-choice">
@@ -60,49 +58,36 @@ export function ChapterFormatDialog({
             onChange={() => setFormat("screenplay")}
           />
           <span>
-            <strong>Screenplay</strong>
-            <small>
-              Scene headings, action, character cues and dialogue, with script
-              layout and keyboard controls.
-            </small>
+            <strong>{t("Screenplay")}</strong>
+            <small>{t("Scene headings, action, character cues and dialogue, with script layout and keyboard controls.")}</small>
           </span>
         </label>
       </fieldset>
       {format === "prose" ? (
-        <p>
-          Switching to Prose converts screenplay elements into normal paragraphs
-          and removes their script indentation and alignment. Your text, inline
-          formatting, summaries and annotations are kept. Switching to
-          Screenplay enables script tools and layout; you can assign elements
-          while editing.
-        </p>
+        <p>{t("Switching to Prose converts screenplay elements into normal paragraphs and removes their script indentation and alignment. Your text, inline formatting, summaries and annotations are kept. Switching to Screenplay enables script tools and layout; you can assign elements while editing.")}</p>
       ) : (
         <section
-          aria-label="Screenplay shortcuts"
+          aria-label={t("Screenplay shortcuts")}
           className="ws-format-shortcuts"
         >
-          <h3>Screenplay shortcuts</h3>
+          <h3>{t("Screenplay shortcuts")}</h3>
           <dl>
             <dt>Enter</dt>
-            <dd>Move to the next element.</dd>
+            <dd>{t("Move to the next element.")}</dd>
             <dt>Shift+Enter</dt>
-            <dd>Insert a line break.</dd>
+            <dd>{t("Insert a line break.")}</dd>
             <dt>Ctrl/Cmd+Enter</dt>
-            <dd>Cycle the element type.</dd>
+            <dd>{t("Cycle the element type.")}</dd>
           </dl>
         </section>
       )}
       <div className="app-confirm-actions">
-        <button type="button" onClick={onClose}>
-          Cancel
-        </button>
+        <button type="button" onClick={onClose}>{t("Cancel")}</button>
         <button
           type="button"
           className="app-confirm-action"
           onClick={() => onApply(format)}
-        >
-          Apply format
-        </button>
+        >{t("Apply format")}</button>
       </div>
     </dialog>
   );

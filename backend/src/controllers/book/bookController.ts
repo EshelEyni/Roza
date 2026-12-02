@@ -125,6 +125,8 @@ const getBookById = asyncErrorCatcher(async (req: Request, res: Response, next: 
 const addBook = asyncErrorCatcher(async (req: Request, res: Response, next: NextFunction) => {
   const loggedInUserId = getLoggedInUserIdFromReq();
   validateWordGoal(req.body.wordGoal);
+  if (req.body.language !== undefined && req.body.language !== "en" && req.body.language !== "he")
+    throw new AppError("Invalid book language.", 400);
   try {
     validatePlanning(req.body, String(req.body.id || req.body._id || ""));
   } catch (error) {
@@ -176,8 +178,11 @@ const updateBook = asyncErrorCatcher(async (req: Request, res: Response, next: N
     "isArchived",
     "isReadMode",
     "wordGoal",
+    "language",
   ];
   validateWordGoal(req.body.wordGoal);
+  if (req.body.language !== undefined && req.body.language !== "en" && req.body.language !== "he")
+    throw new AppError("Invalid book language.", 400);
   const changes: Record<string, unknown> = {};
   for (const field of fields) {
     if (req.body[field] === undefined) continue;

@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { ConfirmDialog } from "../Modals/ConfirmDialog";
 import { FiTrash2 } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -118,6 +119,7 @@ export function TaskBoardView({
   chapterId?: string;
   onOpenTask?: (id: string) => void;
 }) {
+  const t = useStudioTranslation();
   const [filter, setChapterFilter] = useState("");
   const chapterFilter = chapterId ? "" : filter;
   const [confirmation, setConfirmation] = useState<{
@@ -162,29 +164,27 @@ export function TaskBoardView({
   return (
     <section
       className={`tb ${chapterId ? "tb-chapter" : ""}`}
-      aria-label={chapterId ? "Chapter task board" : "Book task board"}
+      aria-label={chapterId ? t("Chapter task board") : t("Book task board")}
     >
       {!chapterId && (
         <div className="tb-heading">
           <div>
-            <span className="ws-eyebrow">MAKE SPACE FOR PROGRESS</span>
-            <h1>Your writing, in motion.</h1>
-            <p>Small steps toward your next chapter.</p>
+            <span className="ws-eyebrow">{t("MAKE SPACE FOR PROGRESS")}</span>
+            <h1>{t("Your writing, in motion.")}</h1>
+            <p>{t("Small steps toward your next chapter.")}</p>
           </div>
           <span>
-            {board.lists.reduce((n, l) => n + l.cards.length, 0)} tasks
-          </span>
+            {board.lists.reduce((n, l) => n + l.cards.length, 0)}{" " + t("tasks")}</span>
         </div>
       )}
       {!chapterId && (
-        <label className="cp-filter">
-          Chapter{" "}
+        <label className="cp-filter">{t("Chapter")}{" "}
           <select
-            aria-label="Filter tasks by chapter"
+            aria-label={t("Filter tasks by chapter")}
             value={chapterFilter}
             onChange={e => setChapterFilter(e.target.value)}
           >
-            <option value="">All chapters</option>
+            <option value="">{t("All chapters")}</option>
             {store.book.chapters
               .filter(c => !c.isArchived)
               .map(c => (
@@ -219,23 +219,23 @@ export function TaskBoardView({
                 <Sortable key={l.id} id={l.id} kind="list">
                   <header>
                     <input
-                      aria-label="List title"
+                      aria-label={t("List title")}
                       maxLength={500}
                       value={l.title}
                       onChange={e =>
                         editList(l.id, x => ({
                           ...x,
-                          title: e.target.value || "Untitled list",
+                          title: e.target.value || t("Untitled list"),
                         }))
                       }
                     />
                     <button
                       className="tb-delete-list"
-                      aria-label={`Delete list ${l.title}`}
-                      title="Delete list"
+                      aria-label={t("Delete list {0}", l.title)}
+                      title={t("Delete list")}
                       onClick={() => {
                         setConfirmation({
-                          message: `Delete “${l.title}” and its ${l.cards.length} tasks? This cannot be undone.`,
+                          message: t("Delete “{0}” and its {1} tasks? This cannot be undone.", l.title, l.cards.length),
                           action: () =>
                             change({
                               lists: board.lists.filter(x => x.id !== l.id),
@@ -279,12 +279,12 @@ export function TaskBoardView({
                                 {c.title}
                               </span>
                               <div className="tb-meta">
-                                {c.completed && <span>✓ Completed</span>}
+                                {c.completed && <span>{t("✓ Completed")}</span>}
                                 {c.chapterId && (
                                   <span dir="auto">
                                     {store.book.chapters.find(
                                       ch => ch.id === c.chapterId,
-                                    )?.name || "Archived chapter"}
+                                    )?.name || t("Archived chapter")}
                                   </span>
                                 )}
                                 {c.dueDate && (
@@ -299,7 +299,7 @@ export function TaskBoardView({
                                   </span>
                                 )}
                                 {c.description && (
-                                  <span aria-label="Has description">≡</span>
+                                  <span aria-label={t("Has description")}>≡</span>
                                 )}
                               </div>
                             </button>
@@ -308,9 +308,7 @@ export function TaskBoardView({
                       {!l.cards.some(
                         c => !chapterFilter || c.chapterId === chapterFilter,
                       ) && (
-                        <p className="tb-empty">
-                          A little room for your next idea.
-                        </p>
+                        <p className="tb-empty">{t("A little room for your next idea.")}</p>
                       )}
                     </div>
                   </SortableContext>
@@ -367,20 +365,18 @@ export function TaskBoardView({
                       <input
                         autoFocus
                         name="title"
-                        aria-label={`New task in ${l.title}`}
-                        placeholder="What needs doing?"
+                        aria-label={t("New task in {0}", l.title)}
+                        placeholder={t("What needs doing?")}
                         required
                         maxLength={500}
                       />
-                      <button type="submit">Add card</button>
+                      <button type="submit">{t("Add card")}</button>
                     </form>
                   ) : (
                     <button
                       className="tb-add-card"
                       onClick={() => setCreatingIn(l.id)}
-                    >
-                      ＋ Add Card
-                    </button>
+                    >{t("＋ Add Card")}</button>
                   )}
                 </Sortable>
               ))}
@@ -391,13 +387,11 @@ export function TaskBoardView({
                 change({
                   lists: [
                     ...board.lists,
-                    { id: uid(), title: "New list", cards: [] },
+                    { id: uid(), title: t("New list"), cards: [] },
                   ],
                 })
               }
-            >
-              ＋ Add List
-            </button>
+            >{t("＋ Add List")}</button>
           </div>
         </DndContext>
       </fieldset>
@@ -411,7 +405,7 @@ export function TaskBoardView({
           close={() => setSelected(null)}
           remove={() => {
             setConfirmation({
-              message: `Delete “${card.title}”? This cannot be undone.`,
+              message: t("Delete “{0}”? This cannot be undone.", card.title),
               action: () => {
                 editList(list.id, l => ({
                   ...l,
@@ -426,7 +420,7 @@ export function TaskBoardView({
       )}
       {confirmation && (
         <ConfirmDialog
-          title="Delete permanently?"
+          title={t("Delete permanently?")}
           message={confirmation.message}
           confirmLabel="Delete"
           onCancel={() => setConfirmation(null)}
@@ -460,6 +454,7 @@ function CardDialog({
   remove: () => void;
   disabled: boolean;
 }) {
+  const t = useStudioTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
@@ -470,20 +465,18 @@ function CardDialog({
     <dialog
       ref={ref}
       className="tb-dialog"
-      aria-label="Task details"
+      aria-label={t("Task details")}
       onCancel={close}
       onClick={e => {
         if (e.target === e.currentTarget) close();
       }}
     >
-      <button className="tb-close" onClick={close} aria-label="Close task">
+      <button className="tb-close" onClick={close} aria-label={t("Close task")}>
         ×
       </button>
-      <span className="ws-eyebrow">IN {list.title}</span>
+      <span className="ws-eyebrow">{t("IN") + " "}{list.title}</span>
       <fieldset disabled={disabled}>
-        <label>
-          Title
-          <input
+        <label>{t("Title")}<input
             autoFocus
             value={card.title}
             maxLength={500}
@@ -492,15 +485,13 @@ function CardDialog({
             }}
           />
         </label>
-        <label>
-          Chapter
-          <select
-            aria-label="Task chapter"
+        <label>{t("Chapter")}<select
+            aria-label={t("Task chapter")}
             disabled={chapterLocked}
             value={card.chapterId || ""}
             onChange={e => update({ chapterId: e.target.value })}
           >
-            <option value="">Book-wide task</option>
+            <option value="">{t("Book-wide task")}</option>
             {chapters.map(c => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -514,39 +505,31 @@ function CardDialog({
             type="checkbox"
             checked={!!card.completed}
             onChange={e => update({ completed: e.target.checked })}
-          />{" "}
-          Completed
-        </label>
-        <label>
-          Description
-          <textarea
+          />{" "}{t("Completed")}</label>
+        <label>{t("Description")}<textarea
             rows={5}
             value={card.description}
             maxLength={100000}
-            placeholder="Give this idea a little context…"
+            placeholder={t("Give this idea a little context…")}
             onChange={e => update({ description: e.target.value })}
           />
         </label>
         <footer>
-          <small>
-            Created {new Date(card.createdAt).toLocaleString()}
-            <br />
-            Updated {new Date(card.updatedAt).toLocaleString()}
+          <small>{t("Created") + " "}{new Date(card.createdAt).toLocaleString()}
+            <br />{t("Updated") + " "}{new Date(card.updatedAt).toLocaleString()}
           </small>
           <button
             className="tb-delete"
             onClick={remove}
-            aria-label="Delete task"
-            title="Delete task"
+            aria-label={t("Delete task")}
+            title={t("Delete task")}
           >
             <FiTrash2 size={18} aria-hidden="true" />
           </button>
         </footer>
       </fieldset>
-      {onOpenBoard && <button onClick={onOpenBoard}>Open in book board</button>}
-      <button className="ws-primary" onClick={close}>
-        Done
-      </button>
+      {onOpenBoard && <button onClick={onOpenBoard}>{t("Open in book board")}</button>}
+      <button className="ws-primary" onClick={close}>{t("Done")}</button>
     </dialog>
   );
 }

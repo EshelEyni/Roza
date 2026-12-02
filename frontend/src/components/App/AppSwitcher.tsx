@@ -7,14 +7,15 @@ import "./appSwitcher.css";
 type AppSwitcherProps = {
   /** Class for the trigger, so it matches the toolbar it sits in. */
   triggerClassName: string;
+  language?: "en" | "he";
   /** Navigate through the page's own exit step (for example, the studio's save check). */
   onNavigate?: (path: string) => void;
 };
 
 /** A compact menu of Roza's main pages for screens that hide the main header. */
-export function AppSwitcher({ triggerClassName, onNavigate }: AppSwitcherProps) {
-  const { t } = useTranslation();
-  const links = useMainNavLinks();
+export function AppSwitcher({ triggerClassName, language, onNavigate }: AppSwitcherProps) {
+  const { t } = useTranslation(undefined, { lng: language });
+  const links = useMainNavLinks(language);
   const { pathname } = useLocation();
   const current = mainSectionOf(pathname);
   const [open, setOpen] = useState(false);

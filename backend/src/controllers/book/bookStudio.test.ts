@@ -1,6 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { model, Types } from "mongoose";
+import { saveBookChanges } from "./bookChangesController";
 import { getBookById, updateBook } from "./bookController";
 import { BookModel } from "../../models/books/bookModel";
 import { bookSchema } from "../../models/books/schemas/bookSchema";
@@ -8,12 +9,20 @@ import { bookSchema } from "../../models/books/schemas/bookSchema";
 jest.mock("../../services/ALSService", () => ({
   getLoggedInUserIdFromReq: () => "111111111111111111111111",
 }));
-jest.mock("../../models/books/bookModel", () => ({
-  BookModel: { collection: { findOne: jest.fn() }, findOne: jest.fn(), findOneAndUpdate: jest.fn() },
-}));
+jest.mock("../../models/books/bookModel", () => {
+  const { model } = jest.requireActual("mongoose");
+  const { bookSchema } = jest.requireActual("../../models/books/schemas/bookSchema");
+  const BookModel = model("StudioControllerTest", bookSchema);
+  BookModel.collection.findOne = jest.fn();
+  BookModel.collection.updateOne = jest.fn();
+  BookModel.findOne = jest.fn();
+  BookModel.findOneAndUpdate = jest.fn();
+  return { BookModel };
+});
 const app = express();
 app.use(express.json());
 app.patch("/:id", updateBook);
+app.patch("/:id/changes", saveBookChanges);
 app.get("/:id", getBookById);
 app.use(
   (
@@ -209,4 +218,28 @@ test("preserves hidden archived story elements referenced by chapter plans", asy
   expect(response.status).toBe(200);
   expect(write.mock.calls[0][1].$set.characters).toHaveLength(1);
   expect(write.mock.calls[0][1].$set.chapters[0].planning.characters[0].note).toBe("Keep recovery");
+});
+
+test("the Studio save endpoint persists Hebrew and English and rejects invalid language", async () => {
+  const save = BookModel.collection.updateOne as jest.Mock;
+  read.mockResolvedValue({
+    _id: new Types.ObjectId(id),
+    userId: new Types.ObjectId("111111111111111111111111"),
+    name: "Novel",
+    updatedAt: date,
+  });
+  save.mockResolvedValue({ matchedCount: 1 });
+  const update = (language: unknown) => request(app).patch(`/${id}/changes`).send({
+    updatedAt: date.toISOString(),
+    changes: [{ type: "book", set: { language } }],
+  });
+
+  for (const language of ["he", "en"]) {
+    expect((await update(language)).status).toBe(200);
+    expect(save.mock.lastCall[1]).toContainEqual({ $set: { language: { $literal: language } } });
+  }
+  for (const language of ["fr", null, { value: "he" }]) {
+    expect((await update(language)).status).toBe(400);
+  }
+  expect(save).toHaveBeenCalledTimes(2);
 });

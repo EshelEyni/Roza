@@ -880,7 +880,7 @@
   background: var(--ws-word-highlight);
   border-radius: 3px;
   padding-inline: 2px;
-  margin-left: -2px;
+  margin-inline-start: -2px;
   z-index: 1;
 }
 
@@ -1695,7 +1695,7 @@ padding: 6px 10px;
 }
 .ws-annotated-editor > .ws-prose {
   grid-area: 1 / 1;
-  margin-right: 292px;
+  margin-inline-end: 292px;
   min-width: 0;
 }
 .ws-annotation-layer {
@@ -1705,7 +1705,7 @@ padding: 6px 10px;
 }
 .ws-line-gutter {
   position: absolute;
-  left: -46px;
+  inset-inline-start: -46px;
   top: 0;
   width: 42px;
 }
@@ -1753,7 +1753,7 @@ padding: 6px 10px;
 }
 .ws-annotation-rail {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 0;
   width: 260px;
   pointer-events: auto;
@@ -1764,7 +1764,7 @@ padding: 6px 10px;
   font-size: 12px;
   margin: 0;
   padding: 5px 0 0 14px;
-  border-left: 1px solid var(--ws-line);
+  border-inline-start: 1px solid var(--ws-line);
 }
 .ws-annotation-card {
   position: absolute;
@@ -1843,7 +1843,7 @@ padding: 6px 10px;
   display: flex;
   gap: 4px;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -1876,7 +1876,7 @@ padding: 6px 10px;
 .ws-note-menu {
   position: absolute;
   top: 30px;
-  right: 2px;
+  inset-inline-end: 2px;
   z-index: 5;
   min-width: 170px;
   padding: 4px;
@@ -1915,7 +1915,7 @@ padding: 6px 10px;
   margin: 0 0 8px;
   padding: 0 0 0 8px;
   border: 0;
-  border-left: 2px solid var(--ws-line);
+  border-inline-start: 2px solid var(--ws-line);
   border-radius: 0;
   max-height: 12em;
   overflow: auto;
@@ -1928,7 +1928,7 @@ padding: 6px 10px;
 }
 .ws .ws-annotation-card .ws-note-quote:hover {
   background: transparent;
-  border-left-color: var(--ws-accent);
+  border-inline-start-color: var(--ws-accent);
   color: var(--ws-ink);
 }
 .ws-note-detached {
@@ -2013,7 +2013,7 @@ padding: 6px 10px;
 }
 @media (max-width: 1050px) and (min-width: 761px) {
   .ws-annotated-editor > .ws-prose {
-    margin-right: 222px;
+    margin-inline-end: 222px;
   }
   .ws-annotation-rail,
   .ws-annotation-card {
@@ -2022,21 +2022,21 @@ padding: 6px 10px;
 }
 @media (max-width: 760px) {
   .ws-page:has(.ws-annotated-editor) {
-    padding-left: 46px;
-    padding-right: 18px;
+    padding-inline-start: 46px;
+    padding-inline-end: 18px;
   }
   .ws-annotated-editor {
     display: block;
   }
   .ws-annotated-editor > .ws-prose {
-    margin-right: 0;
+    margin-inline-end: 0;
   }
   .ws-annotation-layer {
     position: static;
     min-height: 0 !important;
   }
   .ws-line-gutter {
-    left: -40px;
+    inset-inline-start: -40px;
   }
   .ws-annotation-rail {
     position: relative;
@@ -2072,7 +2072,7 @@ padding: 6px 10px;
     position: fixed;
     top: auto !important;
     bottom: 12px;
-    left: 12px;
+    inset-inline-start: 12px;
     width: calc(100vw - 24px);
     max-height: 50vh;
     overflow: auto;
@@ -2081,7 +2081,7 @@ padding: 6px 10px;
 }
 .ws-toolbar .ws-add-selection-note {
   width: auto;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--ws-accent);
   font-size: 12px;
 }
@@ -2170,17 +2170,17 @@ padding: 6px 10px;
 
 /* Semantic screenplay blocks: indentation is never stored as spaces. */
 .sp-page {font-family:"Courier Prime","Courier New",monospace!important;font-size:12pt!important;line-height:1.2!important;max-width:6in;margin-inline:auto;}
-.ws-prose .sp-block{font-family:"Courier Prime","Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1em;line-height:1.2;text-align:left;}
-.ws-prose .sp-character{margin-left:36%;margin-bottom:0;text-transform:uppercase;break-after:avoid;}
-.ws-prose .sp-dialogue{margin-left:17%;margin-right:25%;}
-.ws-prose .sp-parenthetical{margin-left:27%;margin-right:33%;margin-bottom:0;break-after:avoid;}
+.ws-prose .sp-block{font-family:"Courier Prime","Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1em;line-height:1.2;text-align:start;}
+.ws-prose .sp-character{margin-inline-start:36%;margin-bottom:0;text-transform:uppercase;break-after:avoid;}
+.ws-prose .sp-dialogue{margin-inline-start:17%;margin-inline-end:25%;}
+.ws-prose .sp-parenthetical{margin-inline-start:27%;margin-inline-end:33%;margin-bottom:0;break-after:avoid;}
 .ws-prose .sp-scene_heading{margin-top:2em;text-transform:uppercase;break-after:avoid;}
-.ws-prose .sp-transition{text-align:right;text-transform:uppercase;}
+.ws-prose .sp-transition{text-align:end;text-transform:uppercase;}
 .sp-tools{display:flex;flex-wrap:wrap;gap:8px;padding:0;align-items:center;min-width:0;max-width:100%;}
 .sp-tools select{max-width:100%;padding:.35rem;}
 .sp-tools label{min-width:0;max-width:100%;}
 .sp-tools select[aria-label="Scene navigation"]{max-width:min(24rem,100%);}
-@media(max-width:600px){.sp-page{width:100%;font-size:14px!important;}.ws-prose .sp-dialogue{margin-left:10%;margin-right:10%;}.ws-prose .sp-parenthetical{margin-left:18%;margin-right:15%;}.ws-prose .sp-character{margin-left:25%;}}
+@media(max-width:600px){.sp-page{width:100%;font-size:14px!important;}.ws-prose .sp-dialogue{margin-inline-start:10%;margin-inline-end:10%;}.ws-prose .sp-parenthetical{margin-inline-start:18%;margin-inline-end:15%;}.ws-prose .sp-character{margin-inline-start:25%;}}
 
 .ws-format-dialog{width:min(774px,calc(100vw - 32px));}.ws-format-dialog fieldset{border:0;padding:0;margin:0 0 20px;}.ws-format-dialog legend{font-weight:600;margin-bottom:8px;}.ws-format-choice{display:flex;gap:12px;align-items:flex-start;border:0;border-radius:8px;padding:12px;margin-bottom:10px;cursor:pointer;}.ws-format-choice:has(input:checked){background:#7c5c420a;}.ws-format-choice input{margin-top:5px;accent-color:var(--ws-accent,#7c5c42);}.ws-format-choice small{display:block;margin-top:4px;line-height:1.5;color:var(--ws-muted,#7a6856);}
 
@@ -2204,13 +2204,13 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws-format-shortcuts{margin-bottom:24px;}.ws-format-shortcuts h3{font-weight:600;margin-bottom:12px;}.ws-format-shortcuts dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;}.ws-format-shortcuts dt{font-weight:600;}.ws-format-shortcuts dd{margin:0;color:var(--ws-muted,#7a6856);}
 
 .ws-toolbar-end{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-inline-start:auto;max-width:100%;min-width:0;}
-.ws-toolbar-end .ws-add-selection-note{margin-left:0;white-space:nowrap;}
+.ws-toolbar-end .ws-add-selection-note{margin-inline-start:0;white-space:nowrap;}
 .ws-toolbar-end .sp-tools button{width:auto;height:auto;}
 
 /* Empty Slate blocks have no intrinsic width: reserve the script column explicitly. */
 .sp-page{width:100%;}
 .ws-annotated-editor{--ws-annotation-space:292px;}
-.ws-annotated-editor > .sp-page{width:min(6in,calc(100% - var(--ws-annotation-space)));margin-left:max(0px,calc((100% - var(--ws-annotation-space) - 6in)/2));margin-right:var(--ws-annotation-space);}
+.ws-annotated-editor > .sp-page{width:min(6in,calc(100% - var(--ws-annotation-space)));margin-inline-start:max(0px,calc((100% - var(--ws-annotation-space) - 6in)/2));margin-inline-end:var(--ws-annotation-space);}
 @media(max-width:1050px) and (min-width:761px){.ws-annotated-editor{--ws-annotation-space:222px;}}
 @media(max-width:760px){.ws-annotated-editor{--ws-annotation-space:0px;}}
 .ws-prose > .sp-scene_heading:first-child{margin-top:0;}
@@ -2248,9 +2248,9 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws-draft-mobile-switch { display: none; }
 .ws-draft-mode .ws-sidebar { display: none; }
 .ws-draft-mode .ws-writing { display: flex; flex-direction: column; overflow: hidden; }
-.ws-draft-mode .ws-draft-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); direction: ltr; flex: 1; min-height: 0; }
-.ws-draft-mode .ws-main-pane, .ws-draft-pane { direction: ltr; min-width: 0; overflow: auto; overscroll-behavior: contain; background: var(--ws-paper); margin: 0; padding: 24px clamp(20px, 3vw, 48px) 40px; max-width: none; }
-.ws-draft-mode .ws-main-pane { border-right: 1px solid var(--ws-line); }
+.ws-draft-mode .ws-draft-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }
+.ws-draft-mode .ws-main-pane, .ws-draft-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; background: var(--ws-paper); margin: 0; padding: 24px clamp(20px, 3vw, 48px) 40px; max-width: none; }
+.ws-draft-mode .ws-main-pane { border-inline-end: 1px solid var(--ws-line); }
 .ws-main-label { margin: 0 0 24px; font-size: 13px; font-weight: normal; color: var(--ws-muted); }
 .ws-draft-timestamp { color: var(--ws-muted); font-size: 12px; white-space: nowrap; }
 .ws-version-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2284,7 +2284,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-draft-break { margin-inline-start: 4px; }
 .ws-draft-mode .ws-annotated-editor { display: block; --ws-annotation-space: 0px; }
 .ws-ai-control { position: relative; }
-.ws-ai-review { position: absolute; z-index: 20; top: 100%; right: 0; width: min(620px, 82vw); max-height: 65dvh; overflow: auto; padding: 18px; border: 1px solid var(--ws-line); background: var(--ws-paper); color: var(--ws-ink); box-shadow: 0 8px 24px color-mix(in srgb, var(--ws-ink) 15%, transparent); font: 14px/1.6 var(--font-primary, Alef, sans-serif); }
+.ws-ai-review { position: absolute; z-index: 20; top: 100%; inset-inline-end: 0; width: min(620px, 82vw); max-height: 65dvh; overflow: auto; padding: 18px; border: 1px solid var(--ws-line); background: var(--ws-paper); color: var(--ws-ink); box-shadow: 0 8px 24px color-mix(in srgb, var(--ws-ink) 15%, transparent); font: 14px/1.6 var(--font-primary, Alef, sans-serif); }
 .ws-ai-review header { display: flex; justify-content: space-between; align-items: center; }
 .ws-ai-review label { display: block; margin: 8px 0; }
 .ws-ai-review textarea { width: 100%; min-height: 70px; background: var(--ws-paper); color: var(--ws-ink); border: 1px solid var(--ws-line); padding: 8px; }
@@ -2301,10 +2301,10 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   .ws-draft-mode .ws-document-actions { padding: 8px; flex-wrap: wrap; }
   .ws-draft-mode .ws-document-actions > div { flex-wrap: wrap; }
   .ws-ai-comparison { grid-template-columns: 1fr; }
-  .ws-ai-review { position: fixed; top: 22dvh; right: 4vw; width: 92vw; }
+  .ws-ai-review { position: fixed; top: 22dvh; inset-inline-end: 4vw; width: 92vw; }
 }
 
-.ws-draft-mode .ws-annotated-editor > .ws-prose { margin-right: 0; }
+.ws-draft-mode .ws-annotated-editor > .ws-prose { margin-inline-end: 0; }
 .ws-draft-mode .ws-annotation-layer { display: none; }
 .ws-draft-mode .ws-main-pane.ws-page { max-width: none; width: auto; }
 .ws-draft-mode .ws-item-menu > div { max-height: 50vh; overflow: auto; width: 220px; }
@@ -3001,7 +3001,7 @@ body:has(.ws-floating-audio) .ws-draft-mode .ws-draft-pane:has([data-ws-audioboo
 .ws-manuscript-find {
   position: fixed;
   top: 84px;
-  right: 16px;
+  inset-inline-end: 16px;
   z-index: 320;
   display: flex;
   align-items: center;
@@ -3380,3 +3380,5 @@ dialog.ws-publish-dialog p.ws-publish-status {
     flex: 1 1 auto;
   }
 }
+
+.ws[dir="rtl"] .ws-directional-icon { transform: scaleX(-1); }

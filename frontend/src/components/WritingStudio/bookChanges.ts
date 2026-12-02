@@ -13,7 +13,7 @@ import type {
 type Doc = Record<string, unknown>;
 
 export const bookCollections: BookCollection[] = ["chapters", "characters", "themes", "plotlines", "notes"];
-const bookFields = ["name", "filterBy", "isReadMode", "wordGoal", "taskBoard"] as const;
+const bookFields = ["name", "language", "filterBy", "isReadMode", "wordGoal", "taskBoard"] as const;
 // The server sets these itself. Chapter drafts are diffed one by one.
 const skippedItemFields = new Set(["id", "_id", "bookId", "type", "drafts"]);
 const skippedDraftFields = new Set(["id", "chapterId"]);

@@ -1,3 +1,4 @@
+import { useStudioLanguageAttributes, useStudioTranslation } from "./studioLanguage";
 import { AiEdit, AiEditingContext } from "./AiEdit";
 import { ManuscriptAudiobook } from "./ManuscriptAudiobook";
 import { useManuscriptReadingMarks, type ManuscriptReadingPosition } from "./useManuscriptReadingMarks";
@@ -40,15 +41,16 @@ function Toolbar({
   screenplayControls?: ReactNode;
   aiEditing?: AiEditingContext;
 }) {
+  const t = useStudioTranslation();
   const editor = useSlate() as ReturnType<typeof useSlate> & HistoryEditor;
   return (
-    <div className="ws-toolbar" role="toolbar" aria-label="Text formatting">
+    <div className="ws-toolbar" role="toolbar" aria-label={t("Text formatting")}>
       {btns.slice(0, 8).map((button) => (
         <button
           key={button.format}
           type="button"
-          aria-label={button.format.replace(/-/g, " ")}
-          title={button.format.replace(/-/g, " ")}
+          aria-label={t(button.format.replace(/-/g, " "))}
+          title={t(button.format.replace(/-/g, " "))}
           aria-pressed={getIsActive(editor, button)}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onFormatText({ editor, button })}
@@ -59,17 +61,15 @@ function Toolbar({
       <details className="ws-alignment">
         <summary
           onMouseDown={(event) => event.preventDefault()}
-          title="Paragraph alignment"
-        >
-          Align
-        </summary>
+          title={t("Paragraph alignment")}
+        >{t("Align")}</summary>
         <div>
           {btns.slice(8).map((button) => (
             <button
               key={button.format}
               type="button"
-              aria-label={`Align ${button.format}`}
-              title={`Align ${button.format}`}
+              aria-label={t("Align {0}", t(button.format))}
+              title={t("Align {0}", t(button.format))}
               aria-pressed={getIsActive(editor, button)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onFormatText({ editor, button })}
@@ -82,8 +82,8 @@ function Toolbar({
       <span className="ws-toolbar-divider" />
       <button
         type="button"
-        aria-label="Undo"
-        title="Undo (Ctrl/Cmd+Z)"
+        aria-label={t("Undo")}
+        title={t("Undo (Ctrl/Cmd+Z)")}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => HistoryEditor.undo(editor)}
       >
@@ -91,8 +91,8 @@ function Toolbar({
       </button>
       <button
         type="button"
-        aria-label="Redo"
-        title="Redo (Ctrl/Cmd+Shift+Z)"
+        aria-label={t("Redo")}
+        title={t("Redo (Ctrl/Cmd+Shift+Z)")}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => HistoryEditor.redo(editor)}
       >
@@ -107,9 +107,8 @@ function Toolbar({
             className="ws-add-selection-note"
             onMouseDown={(event) => event.preventDefault()}
             onClick={onAddNote}
-            title="Add note to selected text or current paragraph"
-          >
-            + Note ({noteCount})
+            title={t("Add note to selected text or current paragraph")}
+          >{t("+ Note (")}{noteCount})
           </button>
         )}
       </div>
@@ -129,7 +128,7 @@ export function ManuscriptEditor({
   reading = false,
   annotationsReadOnly = readOnly,
   label = "Manuscript",
-  placeholder = "Begin here. The next sentence is yours.",
+  placeholder,
   annotations,
   showAnnotations = true,
   legacyNotes,
@@ -162,6 +161,8 @@ export function ManuscriptEditor({
   primaryFindTarget?: boolean;
   draftComparison?: ReadonlyMap<string, DraftComparisonMark[]>;
 }) {
+  const t = useStudioTranslation();
+  const { dir: direction } = useStudioLanguageAttributes();
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [findOptions, setFindOptions] = useState<ManuscriptFindOptions>({ matchCase: false, wholeWord: false });
@@ -382,11 +383,10 @@ export function ManuscriptEditor({
           type="button"
           className="ws-add-selection-note"
           aria-keyshortcuts="Control+Alt+N"
-          title="Add a note to the selected text or marked sentence (Ctrl+Alt+N)"
+          title={t("Add a note to the selected text or marked sentence (Ctrl+Alt+N)")}
           onMouseDown={event => event.preventDefault()}
           onClick={() => addSelectionNote()}
-        >
-          + Note ({noteCount})
+        >{t("+ Note (")}{noteCount})
         </button>
       )}
       <div
@@ -455,12 +455,12 @@ export function ManuscriptEditor({
           }}
           // Override Slate's measured placeholder height with the writing-area height.
           style={{ minHeight: "var(--ws-editor-min-height, 42vh)" }}
-          aria-label={label}
-          dir="auto"
+          aria-label={t(label)}
+          dir={direction === "rtl" ? "rtl" : "auto"}
           readOnly={readOnly}
           spellCheck
           placeholder={
-            draftComparison ? undefined : format === "screenplay" ? "INT. LOCATION - DAY" : placeholder
+            draftComparison ? undefined : format === "screenplay" ? "INT. LOCATION - DAY" : placeholder ?? t("Begin here. The next sentence is yours.")
           }
           renderElement={(props) => <TextEditorElement {...props} />}
           decorate={([node, path]) => {
@@ -495,7 +495,7 @@ export function ManuscriptEditor({
             return (
               <Leaf {...props}>
                 {draftDeletion && <del className="ws-draft-deletion" contentEditable={false}>{draftDeletion}</del>}
-                {draftAddedBreak && <ins className="ws-draft-break" contentEditable={false} aria-label="Added paragraph break">{"\u21b5"}</ins>}
+                {draftAddedBreak && <ins className="ws-draft-break" contentEditable={false} aria-label={t("Added paragraph break")}>{"\u21b5"}</ins>}
                 {children}
               </Leaf>
             );

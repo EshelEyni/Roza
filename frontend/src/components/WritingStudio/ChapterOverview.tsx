@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import {
   ChapterPlanning,
   PlanningBadges,
@@ -33,25 +34,25 @@ function PreviewSummary({
   chapter: Chapter;
   store: DraftStore;
 }) {
+  const t = useStudioTranslation();
   const [expanded, setExpanded] = useState(true);
   return (
-    <section className="ws-preview-summary" aria-label="Chapter summary">
+    <section className="ws-preview-summary" aria-label={t("Chapter summary")}>
       <div className="ws-preview-summary-heading">
         <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <span aria-hidden="true">{expanded ? "▾" : "▸"}</span> Chapter summary
-        </button>
+          <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>{" " + t("Chapter summary")}</button>
         <span role="status" className="ws-muted">
           {store.storageError && store.dirty
             ? "Local backup unavailable · "
             : ""}
           {store.state === "error"
-            ? "Not saved online"
+            ? t("Not saved online")
             : store.state === "saved"
-              ? "Saved"
-              : "Saving…"}
+              ? t("Saved")
+              : t("Saving…")}
         </span>
         {store.state === "error" && (
-          <button onClick={() => void store.flush()}>Retry save</button>
+          <button onClick={() => void store.flush()}>{t("Retry save")}</button>
         )}
       </div>
       {expanded &&
@@ -63,7 +64,7 @@ function PreviewSummary({
             }}
           />
         ) : (
-          <p className="ws-muted">No summary yet.</p>
+          <p className="ws-muted">{t("No summary yet.")}</p>
         ))}
     </section>
   );
@@ -92,6 +93,7 @@ function Card({
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const t = useStudioTranslation();
   const {
     attributes,
     listeners,
@@ -121,13 +123,12 @@ function Card({
       }}
     >
       <div className="ws-card-top">
-        <span className="ws-eyebrow">
-          CHAPTER {String(index + 1).padStart(2, "0")}
+        <span className="ws-eyebrow">{t("CHAPTER") + " "}{String(index + 1).padStart(2, "0")}
         </span>
         <button
           className="ws-drag-handle"
           disabled={locked}
-          aria-label={`Reorder ${chapter.name}`}
+          aria-label={t("Reorder {0}", chapter.name)}
           {...attributes}
           {...listeners}
         >
@@ -137,9 +138,9 @@ function Card({
       <button
         className="ws-card-preview"
         onClick={onPreview}
-        aria-label={`Preview ${chapter.name || "Untitled chapter"}`}
+        aria-label={t("Preview {0}", chapter.name || t("Untitled chapter"))}
       >
-        <h2 dir="auto">{chapter.name || "Untitled chapter"}</h2>{chapter.format === "screenplay" && <small>Screenplay</small>}
+        <h2 dir="auto">{chapter.name || t("Untitled chapter")}</h2>{chapter.format === "screenplay" && <small>{t("Screenplay")}</small>}
       </button>
       <div
         className={`ws-card-summary${scrolling ? " is-scrolling" : ""}`}
@@ -149,28 +150,24 @@ function Card({
           scrollTimer.current = setTimeout(() => setScrolling(false), 800);
         }}
         role="region"
-        aria-label={`Summary for ${chapter.name || "Untitled chapter"}`}
+        aria-label={t("Summary for {0}", chapter.name || t("Untitled chapter"))}
         tabIndex={0}
         dir="auto"
       >
-        {summary || "No summary yet. Give this chapter a place in your story."}
+        {summary || t("No summary yet. Give this chapter a place in your story.")}
       </div>
       <PlanningBadges book={book} chapter={chapter} />
       <div className="ws-card-bottom">
-        <small>{countWords.toLocaleString()} words</small>
+        <small>{countWords.toLocaleString()}{" " + t("words")}</small>
         <button disabled={locked} onClick={onSummary}>
-          {summary ? "Edit summary" : "Add summary"}
+          {summary ? t("Edit summary") : t("Add summary")}
         </button>
-        <button onClick={onEdit}>Edit chapter</button>
+        <button onClick={onEdit}>{t("Edit chapter")}</button>
         <ItemMenu>
-          <summary aria-label={`Actions for ${chapter.name}`}>More</summary>
+          <summary aria-label={t("Actions for {0}", chapter.name)}>{t("More")}</summary>
           <div>
-            <button disabled={locked} onClick={onRename}>
-              Rename
-            </button>
-            <button disabled={locked} onClick={onDelete}>
-              Delete chapter
-            </button>
+            <button disabled={locked} onClick={onRename}>{t("Rename")}</button>
+            <button disabled={locked} onClick={onDelete}>{t("Delete chapter")}</button>
           </div>
         </ItemMenu>
       </div>
@@ -193,6 +190,7 @@ export function ChapterOverview({
   onChapterEdited: (id: string) => void;
   onOpenChapter: (id: string) => void;
 }) {
+  const t = useStudioTranslation();
   const chapters = useMemo(
     () => book.chapters.filter(c => !c.isArchived),
     [book.chapters],
@@ -267,18 +265,17 @@ export function ChapterOverview({
       ...b,
       chapters: [...ordered, ...b.chapters.filter(c => c.isArchived)],
     }));
-    setAnnouncement(`${chapters[from].name} moved to chapter ${to + 1}.`);
+    setAnnouncement(t("{0} moved to chapter {1}.", chapters[from].name, to + 1));
   }
   return (
-    <section className="ws-overview" aria-label="Chapter overview">
+    <section className="ws-overview" aria-label={t("Chapter overview")}>
       <header className="ws-board-heading">
         <div>
-          <span className="ws-eyebrow">THE SHAPE OF YOUR STORY</span>
-          <h1>Chapter overview</h1>
+          <span className="ws-eyebrow">{t("THE SHAPE OF YOUR STORY")}</span>
+          <h1>{t("Chapter overview")}</h1>
           <p>
-            {chapters.length} chapters · {stats.words.toLocaleString()} words ·{" "}
-            {stats.missing} missing summaries
-          </p>
+            {chapters.length}{" " + t("chapters ·") + " "}{stats.words.toLocaleString()}{" " + t("words ·")}{" "}
+            {stats.missing}{" " + t("missing summaries")}</p>
         </div>
         <div>
           <button
@@ -291,20 +288,15 @@ export function ChapterOverview({
                   type: "chapters",
                 }),
                 id: newId(),
-                name: `Chapter ${chapters.length + 1}`,
+                name: t("Chapter {0}", chapters.length + 1),
               } as Chapter;
               store.edit(b => ({ ...b, chapters: [...b.chapters, chapter] }));
               setSummaryId(chapter.id);
             }}
-          >
-            ＋ New chapter
-          </button>
+          >{t("＋ New chapter")}</button>
         </div>
       </header>
-      <p className="ws-muted">
-        Drag the handles to arrange your manuscript. For keyboard reordering,
-        focus a handle, press Space, use the arrow keys, then press Space again.
-      </p>
+      <p className="ws-muted">{t("Drag the handles to arrange your manuscript. For keyboard reordering, focus a handle, press Space, use the arrow keys, then press Space again.")}</p>
       <div role="status" className="ws-sr-only">
         {announcement}
       </div>
@@ -336,13 +328,13 @@ export function ChapterOverview({
                   onEdit={() => setEditId(chapter.id)}
                   onSummary={() => setSummaryId(chapter.id)}
                   onRename={() => {
-                    const name = window.prompt("Chapter title", chapter.name);
+                    const name = window.prompt(t("Chapter title"), chapter.name);
                     if (name?.trim()) update(chapter.id, { name: name.trim() });
                   }}
                   onDelete={() => {
                     if (
                       window.confirm(
-                        `Delete “${chapter.name}” from the manuscript? It will be archived with its content intact.`,
+                        t("Delete “{0}” from the manuscript? It will be archived with its content intact.", chapter.name),
                       )
                     ) {
                       update(chapter.id, { isArchived: true });
@@ -355,20 +347,17 @@ export function ChapterOverview({
         </SortableContext>
       </DndContext>
       {!chapters.length && (
-        <p className="ws-empty">
-          Your story starts here. Create a chapter to begin arranging your
-          manuscript.
-        </p>
+        <p className="ws-empty">{t("Your story starts here. Create a chapter to begin arranging your manuscript.")}</p>
       )}
       <dialog
         ref={dialog}
         className="ws-chapter-dialog"
         aria-label={
           editing
-            ? "Edit chapter"
+            ? t("Edit chapter")
             : summary
-              ? "Edit chapter summary"
-              : "Chapter reading preview"
+              ? t("Edit chapter summary")
+              : t("Chapter reading preview")
         }
         onKeyDown={event => {
           const target = event.target as HTMLElement;
@@ -429,21 +418,19 @@ export function ChapterOverview({
                         ?.querySelector(".ws-chapter-reading")
                         ?.scrollTo({ top: 0 });
                     }}
-                  >
-                    ← Back to preview
-                  </button>
+                  >{t("← Back to preview")}</button>
                 )}
 
                 <span className="ws-eyebrow">
                   {editing
-                    ? "EDIT CHAPTER"
+                    ? t("EDIT CHAPTER")
                     : summary
-                      ? "CHAPTER SUMMARY"
-                      : `Chapter ${chapters.indexOf(current) + 1} of ${chapters.length} · Reading preview`}
+                      ? t("CHAPTER SUMMARY")
+                      : t("Chapter {0} of {1} · Reading preview", chapters.indexOf(current) + 1, chapters.length)}
                 </span>
-                <h2 dir="auto">{current.name || "Untitled chapter"}</h2>
+                <h2 dir="auto">{current.name || t("Untitled chapter")}</h2>
               </div>
-              <button aria-label="Close chapter panel" onClick={closePanel}>
+              <button aria-label={t("Close chapter panel")} onClick={closePanel}>
                 ×
               </button>
             </header>
@@ -470,12 +457,12 @@ export function ChapterOverview({
               />
               {editing ? (
                 <>
-                  <p className="ws-muted">Changes save automatically.</p>
+                  <p className="ws-muted">{t("Changes save automatically.")}</p>
                   <ManuscriptEditor
                     key={`${editing.id}:manuscript`}
                     value={editing.text}
                     format={editing.format}
-                    label="Chapter manuscript"
+                    label={t("Chapter manuscript")}
                     readOnly={!!store.recovery}
                     onChange={text => {
                       edited.current = true;
@@ -485,10 +472,7 @@ export function ChapterOverview({
                 </>
               ) : summary ? (
                 <>
-                  <p className="ws-muted">
-                    What does this chapter contribute to your story? Changes
-                    save automatically.
-                  </p>
+                  <p className="ws-muted">{t("What does this chapter contribute to your story? Changes save automatically.")}</p>
                   <ManuscriptEditor
                     key={summary.id}
                     value={summary.description}
@@ -526,18 +510,14 @@ export function ChapterOverview({
                       void store.flush();
                       setPreviewId(chapters[chapters.indexOf(preview) - 1].id);
                     }}
-                  >
-                    ← Previous
-                  </button>
+                  >{t("← Previous")}</button>
                   <button
                     disabled={chapters.indexOf(preview) === chapters.length - 1}
                     onClick={() => {
                       void store.flush();
                       setPreviewId(chapters[chapters.indexOf(preview) + 1].id);
                     }}
-                  >
-                    Next →
-                  </button>
+                  >{t("Next →")}</button>
                 </>
               )}
               {preview && !editing && (
@@ -554,8 +534,8 @@ export function ChapterOverview({
                   }}
                 >
                   {plainText(current.description).trim()
-                    ? "Edit Summary"
-                    : "Add Summary"}
+                    ? t("Edit Summary")
+                    : t("Add Summary")}
                 </button>
               )}
               {!editing && (
@@ -566,9 +546,7 @@ export function ChapterOverview({
                     setSummaryId(null);
                     setEditId(current.id);
                   }}
-                >
-                  Edit chapter
-                </button>
+                >{t("Edit chapter")}</button>
               )}
               {preview && !editing && (
                 <a
@@ -580,13 +558,9 @@ export function ChapterOverview({
                     closePanel();
                     onOpenChapter(id);
                   }}
-                >
-                  Open in Chapters
-                </a>
+                >{t("Open in Chapters")}</a>
               )}
-              <button className="ws-preview-done" onClick={closePanel}>
-                Done
-              </button>
+              <button className="ws-preview-done" onClick={closePanel}>{t("Done")}</button>
             </footer>
           </>
         )}

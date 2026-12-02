@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiMaximize, FiMinimize } from "react-icons/fi";
+import { StudioLanguage } from "./studioLanguage";
 
 /**
  * Full-screen toggle for the studio menu.
  * It uses the whole page, so studio dialogs and popovers stay visible.
  */
 export function StudioFullscreenButton() {
-  const { t } = useTranslation();
+  const language = useContext(StudioLanguage);
+  const { t } = useTranslation(undefined, { lng: language });
   const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement);
 
   useEffect(() => {

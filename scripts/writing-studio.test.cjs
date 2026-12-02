@@ -274,3 +274,13 @@ test("studio theme references resolve to application palette tokens", () => {
   for (const token of referenced)
     assert.ok(palette[token], `Missing app color: ${token}`);
 });
+
+test("sends book language changes and leaves older manuscripts untouched until selected", () => {
+  const { diffBook } = require("../frontend/src/components/WritingStudio/bookChanges.ts");
+  const base = book();
+  const hebrew = { ...base, language: "he" };
+
+  assert.deepEqual(diffBook(base, base), []);
+  assert.deepEqual(diffBook(base, hebrew), [{ type: "book", set: { language: "he" } }]);
+  assert.deepEqual(diffBook(hebrew, { ...hebrew, language: "en" }), [{ type: "book", set: { language: "en" } }]);
+});

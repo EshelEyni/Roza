@@ -1,3 +1,4 @@
+import { useStudioLanguageAttributes, useStudioTranslation } from "../WritingStudio/studioLanguage";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { FiCheck, FiPlay, FiSearch, FiSquare, FiX } from "react-icons/fi";
 import { ReaderOpenAiAudio, type AudiobookConfig, type AudiobookEngine } from "../../services/readerOpenAiAudio";
@@ -29,6 +30,8 @@ export function ReaderAudiobookVoices({ voices, selected, engine = "system", aiV
   onApplyGesture?: (engine: AudiobookEngine) => void;
   onClose: (selected?: string, engine?: AudiobookEngine) => void | boolean | Promise<void | boolean>;
 }) {
+  const t = useStudioTranslation();
+  const languageAttributes = useStudioLanguageAttributes();
   const [stagedEngine, setStagedEngine] = useState(engine);
   const [staged, setStaged] = useState(() => engine === "openai" ? aiVoice : engine === "kokoro" ? localVoice : preferred(voices, selected)?.voiceURI || (warning ? "browser-default" : ""));
   const [gender, setGender] = useState(ALL);
@@ -101,7 +104,7 @@ export function ReaderAudiobookVoices({ voices, selected, engine = "system", aiV
     if (already || !bookId) return;
     const run = previewVersion.current;
     const player = aiPreview.current ??= new ReaderOpenAiAudio(bookId, () => {
-      stopPreview(); setError("Voice preview was interrupted. Tap Play to retry.");
+      stopPreview(); setError(t("Voice preview was interrupted. Tap Play to retry."));
     });
     try {
       const ready = player.unlock();
@@ -174,20 +177,20 @@ export function ReaderAudiobookVoices({ voices, selected, engine = "system", aiV
   const localChoices = localVoices.filter(voice => localVoiceInstalled(kokoroStatus, voice.model)
     && (gender === ALL || voice.gender === gender) && (accent === ALL || voice.nationality === accent)
     && (!hasExpressive || model === ALL || localModelLabel(voice.model) === model));
-  const choices = stagedEngine === "system" ? (voices.length || !warning || !synth ? voices : [{voiceURI:"browser-default",name:"Browser default",lang:"en",localService:false}])
+  const choices = stagedEngine === "system" ? (voices.length || !warning || !synth ? voices : [{voiceURI:"browser-default",name:t("Browser default"),lang:"en",localService:false}])
     : stagedEngine === "kokoro" ? (kokoroReady ? localChoices.map(voice => ({ voiceURI: voice.id, name: voice.name, lang: kokoroLang(voice), localService: true, detail: voice.nationality + " · " + voice.gender + (voice.model === "chatterbox" ? " · Expressive" : "") })) : [])
       : (config?.voices || []).map(name => ({ voiceURI: name, name, lang: "en", localService: false }));
   const visible = choices.filter(voice => (stagedEngine !== "system" || !englishOnly || /^en(?:[-_]|$)/i.test(voice.lang))
     && (!search || (voice.name + " " + voice.lang + " " + languageName(voice.lang)).toLocaleLowerCase().includes(search)));
-  const localStatus = kokoroAvailability === "website" ? "Desktop app only · runs on your computer"
-    : kokoroAvailability === "not-english" ? "English books only"
-      : kokoroAvailability === "checking" ? "Checking this computer…"
-        : kokoroAvailability === "not-installed" ? "Free and private · install once (about 1.6 GB)"
-          : "Free and private · runs on this computer, works offline";
+  const localStatus = kokoroAvailability === "website" ? t("Desktop app only · runs on your computer")
+    : kokoroAvailability === "not-english" ? t("English books only")
+      : kokoroAvailability === "checking" ? t("Checking this computer…")
+        : kokoroAvailability === "not-installed" ? t("Free and private · install once (about 1.6 GB)")
+          : t("Free and private · runs on this computer, works offline");
   const stagedVoice = choices.find(voice => voice.voiceURI === staged);
   // Once local voices are installed, their "remove" link sits in the footer, out of the way of the voice grid.
   const kokoroInstalled = !!kokoroStatus?.installed && !kokoroStatus.installing;
-  return <dialog className="audiobook-voice-modal" ref={dialog} aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
+  return <dialog className="audiobook-voice-modal" {...languageAttributes} ref={dialog} aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
     style={{ "--audiobook-voice-height": viewport.height + "px", "--audiobook-voice-top": viewport.top + "px" } as CSSProperties}
     onCancel={event => { event.preventDefault(); dismiss(); }}
     onKeyDown={event => {
@@ -203,63 +206,63 @@ export function ReaderAudiobookVoices({ voices, selected, engine = "system", aiV
     onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
     <section className="audiobook-voice-dialog is-wide">
       <header className="audiobook-voice-dialog-header">
-        <div><div className="audiobook-voice-eyebrow">AUDIOBOOK SETTINGS</div><h2 id={titleId}>Choose a narrator</h2><p id={descriptionId}>Find the voice that feels right for your book.</p></div>
-        <button ref={close} type="button" className="audiobook-voice-dialog-close" disabled={saving} aria-label="Close voice picker" onClick={() => void dismiss()}><FiX /></button>
+        <div><div className="audiobook-voice-eyebrow">{t("AUDIOBOOK SETTINGS")}</div><h2 id={titleId}>{t("Choose a narrator")}</h2><p id={descriptionId}>{t("Find the voice that feels right for your book.")}</p></div>
+        <button ref={close} type="button" className="audiobook-voice-dialog-close" disabled={saving} aria-label={t("Close voice picker")} onClick={() => void dismiss()}><FiX /></button>
       </header>
       <div className="audiobook-voice-dialog-scroll">
         {warning && <p className="audiobook-error" role="alert">{warning}</p>}
-        <div className="audiobook-voice-section-heading">VOICE ENGINE <span className="audiobook-voice-count">{Number(!!synth) + Number(!!config?.available) + Number(kokoroReady)} available</span></div>
+        <div className="audiobook-voice-section-heading">{t("VOICE ENGINE") + " "}<span className="audiobook-voice-count">{Number(!!synth) + Number(!!config?.available) + Number(kokoroReady)}{" " + t("available")}</span></div>
         <div className="audiobook-voice-engines">
         <button type="button" className="audiobook-voice-engine" disabled={saving} aria-pressed={stagedEngine === "system"} onClick={() => { stopPreview(); setStagedEngine("system"); setStaged(preferred(voices, selected)?.voiceURI || (warning ? "browser-default" : "")); }}>
           <span className="audiobook-voice-engine-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" /></svg></span>
-          <span className="audiobook-voice-engine-copy"><strong>System voices</strong><small>Voices available on this device</small></span>
+          <span className="audiobook-voice-engine-copy"><strong>{t("System voices")}</strong><small>{t("Voices available on this device")}</small></span>
           {stagedEngine === "system" && <span className="audiobook-voice-engine-check" aria-hidden="true"><FiCheck /></span>}
         </button>
         <button type="button" className="audiobook-voice-engine" aria-pressed={stagedEngine === "openai"} disabled={saving || !config?.available} onClick={() => { stopPreview(); setStagedEngine("openai"); setStaged(aiVoice || config?.defaultVoice || ""); }}>
-          <span className="audiobook-voice-engine-copy"><strong>OpenAI voices</strong><small>{configStatus || "OpenAI narration is unavailable"}</small></span>
+          <span className="audiobook-voice-engine-copy"><strong>{t("OpenAI voices")}</strong><small>{configStatus || t("OpenAI narration is unavailable")}</small></span>
           {stagedEngine === "openai" && <span className="audiobook-voice-engine-check" aria-hidden="true"><FiCheck /></span>}
         </button>
         <button type="button" className="audiobook-voice-engine" aria-pressed={stagedEngine === "kokoro"} disabled={saving || (kokoroAvailability !== "ready" && kokoroAvailability !== "not-installed")}
           onClick={() => { stopPreview(); setStagedEngine("kokoro"); setStaged(localVoice || defaultKokoroVoice); }}>
-          <span className="audiobook-voice-engine-copy"><strong>Local voices</strong><small>{localStatus}</small></span>
+          <span className="audiobook-voice-engine-copy"><strong>{t("Local voices")}</strong><small>{localStatus}</small></span>
           {stagedEngine === "kokoro" && <span className="audiobook-voice-engine-check" aria-hidden="true"><FiCheck /></span>}
         </button>
         </div>
         {stagedEngine === "kokoro" && !kokoroInstalled && <KokoroInstall status={kokoroStatus} availability={kokoroAvailability} onChanged={() => onKokoroChanged?.()} />}
         {stagedEngine === "kokoro" && kokoroReady && <ExpressiveVoicesInstall status={kokoroStatus} onChanged={() => onKokoroChanged?.()} />}
-        {stagedEngine === "openai" && <p className="audiobook-voice-help">These voices are generated by AI. Playback and previews use your server’s OpenAI account and may incur API charges. Tap a voice’s play icon to compare the same sample.</p>}
-        <div className="audiobook-voices-heading"><div className="audiobook-voice-section-heading">NARRATOR VOICE</div><span className="audiobook-voice-count" role="status">{visible.length} {visible.length === 1 ? "voice" : "voices"}</span></div>
+        {stagedEngine === "openai" && <p className="audiobook-voice-help">{t("These voices are generated by AI. Playback and previews use your server’s OpenAI account and may incur API charges. Tap a voice’s play icon to compare the same sample.")}</p>}
+        <div className="audiobook-voices-heading"><div className="audiobook-voice-section-heading">{t("NARRATOR VOICE")}</div><span className="audiobook-voice-count" role="status">{visible.length} {visible.length === 1 ? t("voice") : t("voices")}</span></div>
         <div className="audiobook-voice-tools">
-          <label className="audiobook-voice-search"><FiSearch aria-hidden="true" /><input type="search" autoComplete="off" placeholder="Search voices or languages" aria-label="Search voices" value={query} onChange={event => setQuery(event.target.value)} /></label>
-          {stagedEngine === "system" && <button type="button" className={"audiobook-voice-filter" + (englishOnly ? " is-active" : "")} aria-pressed={englishOnly} onClick={() => setEnglishOnly(!englishOnly)}>English only</button>}
+          <label className="audiobook-voice-search"><FiSearch aria-hidden="true" /><input type="search" autoComplete="off" placeholder={t("Search voices or languages")} aria-label={t("Search voices")} value={query} onChange={event => setQuery(event.target.value)} /></label>
+          {stagedEngine === "system" && <button type="button" className={"audiobook-voice-filter" + (englishOnly ? " is-active" : "")} aria-pressed={englishOnly} onClick={() => setEnglishOnly(!englishOnly)}>{t("English only")}</button>}
           {stagedEngine === "kokoro" && kokoroReady && ([
             ...(hasExpressive ? [{ label: "Model", options: [ALL, localModelLabel("kokoro"), localModelLabel("chatterbox")], value: model, set: setModel }] : []),
             { label: "Gender", options: [ALL, "Female", "Male"], value: gender, set: setGender }, { label: "Accent", options: [ALL, "American", "British"], value: accent, set: setAccent }].map(filter =>
-            <div key={filter.label} className="audiobook-voice-chip-group" role="radiogroup" aria-label={filter.label}>
-              <span>{filter.label}</span>
+            <div key={filter.label} className="audiobook-voice-chip-group" role="radiogroup" aria-label={t(filter.label)}>
+              <span>{t(filter.label)}</span>
               {filter.options.map(option => <button key={option} type="button" role="radio" aria-checked={option === filter.value}
-                className={"audiobook-voice-filter" + (option === filter.value ? " is-active" : "")} onClick={() => filter.set(option)}>{option}</button>)}
+                className={"audiobook-voice-filter" + (option === filter.value ? " is-active" : "")} onClick={() => filter.set(option)}>{t(option)}</button>)}
             </div>))}
         </div>
-        <div className="audiobook-voice-options" role="radiogroup" aria-label={stagedEngine === "system" ? "Available system voices" : stagedEngine === "kokoro" ? "Available local voices" : "Available OpenAI voices"}>
-          {!visible.length && <div className="audiobook-voice-empty">{stagedEngine === "kokoro" ? (kokoroReady ? "No local voices match these filters." : "Local voices appear here once they are installed.") : voices.length ? "No matching voices. Try a different search or turn off English only." : "No system voices detected yet. Voices may still be loading; browser-default narration remains available."}</div>}
+        <div className="audiobook-voice-options" role="radiogroup" aria-label={stagedEngine === "system" ? t("Available system voices") : stagedEngine === "kokoro" ? t("Available local voices") : t("Available OpenAI voices")}>
+          {!visible.length && <div className="audiobook-voice-empty">{stagedEngine === "kokoro" ? (kokoroReady ? t("No local voices match these filters.") : t("Local voices appear here once they are installed.")) : voices.length ? t("No matching voices. Try a different search or turn off English only.") : t("No system voices detected yet. Voices may still be loading; browser-default narration remains available.")}</div>}
           {visible.map(voice => <div key={voice.voiceURI} className={"audiobook-voice-card" + (voice.voiceURI === staged ? " is-selected" : "")}>
             <label className="audiobook-voice-choice">
               <input type="radio" disabled={saving} name={radioName} value={voice.voiceURI} checked={voice.voiceURI === staged} onChange={() => setStaged(voice.voiceURI)} />
-              <span className="audiobook-voice-detail"><strong>{voice.name}</strong><small>{stagedEngine === "openai" ? "Multilingual · AI-generated" : "detail" in voice ? String(voice.detail) : languageName(voice.lang) + " · " + voice.lang + (voice.localService ? " · On device" : "")}</small></span>
+              <span className="audiobook-voice-detail"><strong>{voice.name}</strong><small>{stagedEngine === "openai" ? t("Multilingual · AI-generated") : "detail" in voice ? String(voice.detail) : languageName(voice.lang) + " · " + voice.lang + (voice.localService ? t(" · On device") : "")}</small></span>
             </label>
-            <button type="button" disabled={saving || voice.voiceURI === "browser-default" || (stagedEngine === "openai" && (!bookId || !config?.available))} className={"audiobook-voice-preview" + (previewing === voice.voiceURI ? " is-previewing" : "")} title={(previewing === voice.voiceURI ? "Stop preview of " : "Preview ") + voice.name}
-              aria-label={(previewing === voice.voiceURI ? "Stop preview of " : "Preview ") + voice.name} onClick={() => { if (stagedEngine === "openai") playAiPreview(voice.voiceURI); else if (stagedEngine === "kokoro") playKokoroPreview(voice.voiceURI); else { const systemVoice = voices.find(item => item.voiceURI === voice.voiceURI); if (systemVoice) playPreview(systemVoice); } }}>{previewing === voice.voiceURI ? <FiSquare fill="currentColor" /> : <FiPlay fill="currentColor" />}</button>
+            <button type="button" disabled={saving || voice.voiceURI === "browser-default" || (stagedEngine === "openai" && (!bookId || !config?.available))} className={"audiobook-voice-preview" + (previewing === voice.voiceURI ? " is-previewing" : "")} title={(previewing === voice.voiceURI ? t("Stop preview of ") : t("Preview ")) + voice.name}
+              aria-label={(previewing === voice.voiceURI ? t("Stop preview of ") : t("Preview ")) + voice.name} onClick={() => { if (stagedEngine === "openai") playAiPreview(voice.voiceURI); else if (stagedEngine === "kokoro") playKokoroPreview(voice.voiceURI); else { const systemVoice = voices.find(item => item.voiceURI === voice.voiceURI); if (systemVoice) playPreview(systemVoice); } }}>{previewing === voice.voiceURI ? <FiSquare fill="currentColor" /> : <FiPlay fill="currentColor" />}</button>
           </div>)}
         </div>
-        <p className="audiobook-voice-help">{stagedEngine === "system" ? "Voices come from your browser and device. " : ""}Preview text: “{sample}”</p>
+        <p className="audiobook-voice-help">{stagedEngine === "system" ? t("Voices come from your browser and device. ") : ""}{t("Preview text: “")}{sample}”</p>
         <div className="audiobook-voice-preview-status" role="status" aria-live="polite">{previewStatus}</div>
         {error && <p className="audiobook-error" role="alert">{error}</p>}
       </div>
       <footer className="audiobook-voice-dialog-footer">
         {stagedEngine === "kokoro" && kokoroInstalled && <div className="audiobook-voice-footer-start"><KokoroInstall status={kokoroStatus} availability={kokoroAvailability} onChanged={() => onKokoroChanged?.()} /></div>}
-        <button type="button" className="audiobook-voice-cancel" disabled={saving} onClick={() => void dismiss()}>{warning ? "Exit audiobook mode" : "Cancel"}</button>
-        <button type="button" className="audiobook-voice-apply" disabled={saving || !stagedVoice || (stagedEngine === "openai" && !config?.available) || (stagedEngine === "kokoro" && !kokoroReady)} onClick={() => { if (stagedVoice) void dismiss(stagedVoice.voiceURI); }}>{saving ? "Saving…" : "Save"} <FiCheck aria-hidden="true" /></button>
+        <button type="button" className="audiobook-voice-cancel" disabled={saving} onClick={() => void dismiss()}>{warning ? t("Exit audiobook mode") : t("Cancel")}</button>
+        <button type="button" className="audiobook-voice-apply" disabled={saving || !stagedVoice || (stagedEngine === "openai" && !config?.available) || (stagedEngine === "kokoro" && !kokoroReady)} onClick={() => { if (stagedVoice) void dismiss(stagedVoice.voiceURI); }}>{saving ? t("Saving…") : t("Save")} <FiCheck aria-hidden="true" /></button>
       </footer>
     </section>
   </dialog>;

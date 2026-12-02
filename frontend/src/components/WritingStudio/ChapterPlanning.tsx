@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { ChapterGeneralNotes } from "./ChapterGeneralNotes";
 import { ChapterElements } from "./ChapterElements";
 import { TaskBoardView } from "./TaskBoard";
@@ -24,13 +25,13 @@ export function PlanningBadges({
   book: Book;
   chapter: Chapter;
 }) {
+  const t = useStudioTranslation();
   const tasks = chapterTasks(book, chapter.id);
   return (
     <div className="cp-badges">
       {!!tasks.length && (
         <span>
-          {tasks.filter(t => t.completed).length}/{tasks.length} completed
-        </span>
+          {tasks.filter(t => t.completed).length}/{tasks.length}{" " + t("completed")}</span>
       )}
       {(chapter.planning?.themes || []).slice(0, 3).map(link => {
         const theme = book.themes.find(
@@ -49,13 +50,13 @@ export function PlanningBadges({
         );
       })}
       {(chapter.planning?.themes.length || 0) > 3 && (
-        <span>+{chapter.planning!.themes.length - 3} themes</span>
+        <span>+{chapter.planning!.themes.length - 3}{" " + t("themes")}</span>
       )}
       {!!chapter.planning?.plotlines.length && (
-        <span>{chapter.planning.plotlines.length} plotlines</span>
+        <span>{chapter.planning.plotlines.length}{" " + t("plotlines")}</span>
       )}
       {!!chapter.planning?.characters.length && (
-        <span>{chapter.planning.characters.length} characters</span>
+        <span>{chapter.planning.characters.length}{" " + t("characters")}</span>
       )}
     </div>
   );
@@ -122,6 +123,7 @@ export function ChapterPlanning({
   inlineNotesDraft?: ChapterDraft;
   onShowInlineNotesChange?: (show: boolean) => void;
 } & PlanningNavigation) {
+  const t = useStudioTranslation();
   const Container = page ? "section" : "details";
   const [expanded, setExpanded] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -173,7 +175,7 @@ export function ChapterPlanning({
   }
   return (
     <Container
-      aria-label={page ? "Chapter Bible" : undefined}
+      aria-label={page ? t("Chapter Bible") : undefined}
       className={page ? "cp-chapter-bible" : "cp-inspector"}
       onToggle={e => {
         if (
@@ -186,8 +188,7 @@ export function ChapterPlanning({
       {page ? (
         <>
           <p className="cp-chapter-context">
-            <span>
-              CHAPTER{" "}
+            <span>{t("CHAPTER")}{" "}
               {String(
                 book.chapters
                   .filter(c => !c.isArchived)
@@ -195,10 +196,10 @@ export function ChapterPlanning({
               ).padStart(2, "0")}
             </span>
             <span aria-hidden="true"> · </span>
-            <bdi>{chapter.name || "Untitled chapter"}</bdi>
+            <bdi>{chapter.name || t("Untitled chapter")}</bdi>
           </p>
-          <h1>Chapter Bible</h1>
-          <nav className="cp-bible-nav" aria-label="Chapter Bible sections">
+          <h1>{t("Chapter Bible")}</h1>
+          <nav className="cp-bible-nav" aria-label={t("Chapter Bible sections")}>
             {(
               ["summary", "characters", "themes", "plotlines", "general-notes", "tasks"] as const
             ).map(tab => (
@@ -207,7 +208,7 @@ export function ChapterPlanning({
                 aria-pressed={activeTab === tab}
                 onClick={() => onTabChange?.(tab)}
               >
-                {tab === "general-notes" ? "Notes" : tab[0].toUpperCase() + tab.slice(1)}
+                {tab === "general-notes" ? t("Notes") : t(tab[0].toUpperCase() + tab.slice(1))}
               </button>
             ))}
           </nav>
@@ -216,13 +217,10 @@ export function ChapterPlanning({
               type="checkbox"
               checked={showInlineNotes}
               onChange={event => onShowInlineNotesChange?.(event.target.checked)}
-            />
-            Show inline notes
-          </label>
+            />{t("Show inline notes")}</label>
         </>
       ) : (
-        <summary>
-          Chapter Planning{" "}
+        <summary>{t("Chapter Planning")}{" "}
           <small>
             {tasks.length
               ? `${tasks.filter(t => t.completed).length}/${tasks.length} completed`
@@ -236,19 +234,19 @@ export function ChapterPlanning({
             <PlanningGroup
               page={page}
               visible={activeTab === "summary"}
-              title={page ? null : "Summary"}
+              title={page ? null : t("Summary")}
               onToggle={setSummaryOpen}
             >
               {summaryElsewhere ? (
-                <p className="ws-muted">Edit the summary below.</p>
+                <p className="ws-muted">{t("Edit the summary below.")}</p>
               ) : (
                 (page || summaryOpen) && (
                   <ManuscriptEditor
                     key={chapter.id}
                     value={chapter.description}
                     primaryFindTarget={page && activeTab === "summary"}
-                    label={page ? "Chapter summary" : "Planning summary"}
-                    placeholder="Summarize what happens in this chapter…"
+                    label={page ? t("Chapter summary") : t("Planning summary")}
+                    placeholder={t("Summarize what happens in this chapter…")}
                     aiEditing={{ bookId: store.book.id, chapterId: chapter.id, summary: true }}
                     readOnly={!!store.recovery}
                     onChange={description =>
@@ -268,10 +266,8 @@ export function ChapterPlanning({
               visible={activeTab === "tasks"}
               title={
                 page ? null : (
-                  <>
-                    Tasks · {tasks.filter(t => t.completed).length}/
-                    {tasks.length} completed
-                  </>
+                  <>{t("Tasks ·") + " "}{tasks.filter(t => t.completed).length}/
+                    {tasks.length}{" " + t("completed")}</>
                 )
               }
             >
@@ -287,7 +283,7 @@ export function ChapterPlanning({
                     <div className="cp-task" key={task.id}>
                       <input
                         type="checkbox"
-                        aria-label={`Complete ${task.title}`}
+                        aria-label={t("Complete {0}", task.title)}
                         checked={!!task.completed}
                         onChange={e =>
                           patchTask(task.id, { completed: e.target.checked })
@@ -295,7 +291,7 @@ export function ChapterPlanning({
                       />
                       <input
                         dir="auto"
-                        aria-label="Chapter task title"
+                        aria-label={t("Chapter task title")}
                         maxLength={500}
                         value={task.title}
                         onChange={e => {
@@ -303,13 +299,11 @@ export function ChapterPlanning({
                             patchTask(task.id, { title: e.target.value });
                         }}
                       />
-                      <button onClick={() => onTask(task.id)}>
-                        Open in board
-                      </button>
+                      <button onClick={() => onTask(task.id)}>{t("Open in board")}</button>
                       <button
-                        aria-label={`Delete task ${task.title}`}
+                        aria-label={t("Delete task {0}", task.title)}
                         onClick={() => {
-                          if (window.confirm(`Delete “${task.title}”?`))
+                          if (window.confirm(t("Delete “{0}”?", task.title)))
                             editTasks(b => ({
                               ...b,
                               taskBoard: {
@@ -341,7 +335,7 @@ export function ChapterPlanning({
                         if (!board.lists.length)
                           board.lists.push({
                             id: uid(),
-                            title: "To Do",
+                            title: t("To Do"),
                             cards: [],
                           });
                         const now = new Date().toISOString();
@@ -365,16 +359,14 @@ export function ChapterPlanning({
                     <input
                       dir="auto"
                       name="title"
-                      aria-label="New chapter task"
+                      aria-label={t("New chapter task")}
                       maxLength={500}
-                      placeholder="What needs doing?"
+                      placeholder={t("What needs doing?")}
                       required
                     />
-                    <button>Add task</button>
+                    <button>{t("Add task")}</button>
                   </form>
-                  <label>
-                    Associate existing task
-                    <select
+                  <label>{t("Associate existing task")}<select
                       value=""
                       onChange={e => {
                         if (e.target.value)
@@ -388,7 +380,7 @@ export function ChapterPlanning({
                           });
                       }}
                     >
-                      <option value="">Choose a task…</option>
+                      <option value="">{t("Choose a task…")}</option>
                       {(book.taskBoard?.lists || [])
                         .flatMap(l => l.cards)
                         .filter(c => c.chapterId !== chapter.id)
@@ -402,7 +394,7 @@ export function ChapterPlanning({
                 </>
               )}
             </PlanningGroup>
-            <PlanningGroup page={page} visible={activeTab === "general-notes"} title={page ? null : "Notes"}>
+            <PlanningGroup page={page} visible={activeTab === "general-notes"} title={page ? null : t("Notes")}>
               <ChapterGeneralNotes store={store} chapter={chapter} />
             </PlanningGroup>
             {storyKinds.map(kind => (
@@ -452,7 +444,7 @@ export function ChapterPlanning({
                               {entity.name}
                             </button>
                             <button
-                              aria-label={`Remove ${entity.name} from chapter`}
+                              aria-label={t("Remove {0} from chapter", entity.name)}
                               onClick={() => link(kind, entity.id, true)}
                             >
                               ×
@@ -461,9 +453,9 @@ export function ChapterPlanning({
                           {kind !== "themes" && (
                             <textarea
                               dir="auto"
-                              aria-label={`${entity.name} chapter contribution`}
+                              aria-label={t("{0} chapter contribution", entity.name)}
                               maxLength={50000}
-                              placeholder="Development in this chapter…"
+                              placeholder={t("Development in this chapter…")}
                               value={association.note || ""}
                               onChange={e =>
                                 link(kind, entity.id, false, e.target.value)
@@ -493,21 +485,20 @@ export function ChapterPlanning({
                         </div>
                       );
                     })}
-                    <label>
-                      Add{" "}
+                    <label>{t("Add")}{" "}
                       {kind === "themes"
                         ? "theme"
                         : kind === "plotlines"
                           ? "plotline"
                           : "character"}
                       <select
-                        aria-label={`Associate ${kind} with chapter`}
+                        aria-label={t("Associate {0} with chapter", t(kind))}
                         value=""
                         onChange={e => {
                           if (e.target.value) link(kind, e.target.value);
                         }}
                       >
-                        <option value="">Choose existing…</option>
+                        <option value="">{t("Choose existing…")}</option>
                         {book[kind]
                           .filter(
                             v =>
@@ -551,12 +542,12 @@ export function ChapterPlanning({
                       <input
                         dir="auto"
                         name="name"
-                        aria-label={`New ${kind} name`}
+                        aria-label={t("New {0} name", t(kind))}
                         maxLength={500}
-                        placeholder="Create a new story element…"
+                        placeholder={t("Create a new story element…")}
                         required
                       />
-                      <button>Create & link</button>
+                      <button>{t("Create & link")}</button>
                     </form>
                   </>
                 )}
@@ -580,16 +571,16 @@ export function PlanningFilter({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useStudioTranslation();
   return (
-    <label className="cp-filter">
-      Focus chapters{" "}
+    <label className="cp-filter">{t("Focus chapters")}{" "}
       <select
-        aria-label="Filter chapter planning"
+        aria-label={t("Filter chapter planning")}
         value={value}
         onChange={e => onChange(e.target.value)}
       >
-        <option value="">All chapters</option>
-        <option value="unfinished">Unfinished tasks</option>
+        <option value="">{t("All chapters")}</option>
+        <option value="unfinished">{t("Unfinished tasks")}</option>
         {storyKinds.map(kind => (
           <optgroup key={kind} label={kind}>
             {book[kind]

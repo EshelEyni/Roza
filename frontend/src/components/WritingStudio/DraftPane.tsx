@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useMemo, useRef, useState } from "react";
 import { FiArrowUp, FiChevronDown, FiColumns, FiEdit2, FiMoreHorizontal, FiTrash2, FiX } from "react-icons/fi";
 import { Chapter, ChapterDraft } from "../../../../shared/types/books";
@@ -48,6 +49,7 @@ export function DraftPane({
   ) => void;
   aiEditing: AiEditingContext;
 }) {
+  const t = useStudioTranslation();
   const [name, setName] = useState(draft.name);
   const [diff, setDiff] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -66,7 +68,7 @@ export function DraftPane({
     <article
       hidden={!active}
       className="ws-draft-pane"
-      aria-label={backup ? "Main backup preview" : "Draft writing panel"}
+      aria-label={backup ? t("Main backup preview") : t("Draft writing panel")}
     >
       <header className="ws-draft-header">
         <div className="ws-draft-heading">
@@ -77,8 +79,8 @@ export function DraftPane({
               <input
                 ref={titleRef}
                 className="ws-draft-title"
-                aria-label="Draft name"
-                title="Rename draft"
+                aria-label={t("Draft name")}
+                title={t("Rename draft")}
                 value={name}
                 maxLength={200}
                 disabled={readOnly}
@@ -99,7 +101,7 @@ export function DraftPane({
             )}
             {!backup && drafts.length > 1 && (
               <ItemMenu>
-                <summary className="ws-draft-icon" aria-label="Switch draft" title="Switch draft">
+                <summary className="ws-draft-icon" aria-label={t("Switch draft")} title={t("Switch draft")}>
                   <FiChevronDown aria-hidden="true" />
                 </summary>
                 <div className="ws-version-menu ws-draft-menu ws-draft-switch-menu">
@@ -124,39 +126,38 @@ export function DraftPane({
               className="ws-draft-button"
               disabled={!hasChanges}
               aria-pressed={!!comparison}
-              aria-label="Compare changes"
-              title={hasChanges ? "Highlight changes against Main" : "No text changes compared with Main"}
+              aria-label={t("Compare changes")}
+              title={hasChanges ? t("Highlight changes against Main") : t("No text changes compared with Main")}
               onClick={() => setDiff(show => !show)}
             >
               <FiColumns aria-hidden="true" />
-              <span className="ws-draft-button-label">Compare</span>
+              <span className="ws-draft-button-label">{t("Compare")}</span>
             </button>
             <button
               type="button"
               className="ws-draft-button ws-draft-primary"
               disabled={readOnly}
-              title={backup ? "Replace Main with this backup" : "Replace Main with this draft"}
+              title={backup ? t("Replace Main with this backup") : t("Replace Main with this draft")}
               onClick={onPromote}
             >
               <FiArrowUp aria-hidden="true" />
-              {backup ? "Restore to Main" : "Promote to Main"}
+              {backup ? t("Restore to Main") : t("Promote to Main")}
             </button>
             <ItemMenu>
-              <summary className="ws-draft-icon" aria-label="More draft actions" title="More">
+              <summary className="ws-draft-icon" aria-label={t("More draft actions")} title={t("More")}>
                 <FiMoreHorizontal aria-hidden="true" />
               </summary>
               <div className="ws-draft-menu">
                 {!backup && (
                   <button type="button" disabled={readOnly} onClick={() => titleRef.current?.select()}>
-                    <FiEdit2 aria-hidden="true" /> Rename
-                  </button>
+                    <FiEdit2 aria-hidden="true" />{" " + t("Rename")}</button>
                 )}
                 <button type="button" className="ws-draft-danger" disabled={readOnly} onClick={onDelete}>
-                  <FiTrash2 aria-hidden="true" /> {backup ? "Delete backup" : "Delete draft"}
+                  <FiTrash2 aria-hidden="true" /> {backup ? t("Delete backup") : t("Delete draft")}
                 </button>
               </div>
             </ItemMenu>
-            <button type="button" className="ws-draft-icon" onClick={onClose} aria-label="Close draft" title="Close draft">
+            <button type="button" className="ws-draft-icon" onClick={onClose} aria-label={t("Close draft")} title={t("Close draft")}>
               <FiX aria-hidden="true" />
             </button>
           </div>
@@ -164,7 +165,7 @@ export function DraftPane({
         <div className="ws-draft-meta">
           {(promoted || matchingMain) && (
             <span className="ws-version-source">
-              {promoted ? backup ? "Restored to Main" : "Promoted to Main" : "Matches Main"}
+              {promoted ? backup ? t("Restored to Main") : t("Promoted to Main") : t("Matches Main")}
             </span>
           )}
           {timestamp && <span className="ws-draft-timestamp">{timestamp}</span>}
@@ -177,11 +178,11 @@ export function DraftPane({
         {!backup && (
           <textarea
             className="ws-draft-summary"
-            aria-label="Draft summary"
+            aria-label={t("Draft summary")}
             dir="auto"
             rows={1}
             maxLength={1000}
-            placeholder="Add a note: what changed in this draft?"
+            placeholder={t("Add a note: what changed in this draft?")}
             value={draft.summary ?? ""}
             readOnly={readOnly}
             onChange={event => onChange({ summary: event.target.value })}
@@ -199,7 +200,7 @@ export function DraftPane({
         value={draft.text}
         draftComparison={comparison?.marks}
         format={draft.format || chapter.format}
-        label="Draft manuscript"
+        label={t("Draft manuscript")}
         readOnly={readOnly || !active || backup}
         annotations={draft.annotations || []}
         showAnnotations={false}

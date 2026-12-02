@@ -32,8 +32,8 @@ const readingRoomIcon = (
 );
 
 /** The app's main pages, in header order. Reading Room shows only with reader access. */
-export function useMainNavLinks(): MainNavLink[] {
-  const { t } = useTranslation();
+export function useMainNavLinks(language?: "en" | "he"): MainNavLink[] {
+  const { t } = useTranslation(undefined, { lng: language });
   const readerAccess = useFeatureAccess("reader");
   const studioAccess = useFeatureAccess("writingStudio");
   const devBoardAccess = useFeatureAccess("devBoard");
@@ -55,7 +55,7 @@ export function useMainNavLinks(): MainNavLink[] {
   if (stagingRoomAccess) {
     links.push({ name: t("stagingRoom.title"), icon: <RiUpload2Fill />, link: "/staging-room" });
   }
-  if (devBoardAccess) links.push({ name: "Dev Board", icon: <RiTaskLine />, link: "/dev-board" });
+  if (devBoardAccess) links.push({ name: language === "he" ? "לוח פיתוח" : "Dev Board", icon: <RiTaskLine />, link: "/dev-board" });
   return links;
 }
 

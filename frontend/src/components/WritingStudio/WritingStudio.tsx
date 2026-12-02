@@ -1,3 +1,4 @@
+import { StudioLanguage, studioTranslator, useStudioTranslation } from "./studioLanguage";
 import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiEdit3 } from "react-icons/fi";
 import { DraftPane } from "./DraftPane";
 import { createChapterDraft, changeChapterDraft, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft } from "./chapterDrafts";
@@ -94,22 +95,21 @@ const itemName = (item: BookDataItem, index: number) =>
     : `Untitled ${index + 1}`);
 
 export default function WritingStudio() {
+  const t = useStudioTranslation();
   const { id } = useParams();
   const { book, isLoadingBook, isErrorBook, errorBook } = useGetBook(id);
   if (isLoadingBook)
     return (
-      <main className="ws ws-loading" role="status">
-        Opening your manuscript…
-      </main>
+      <main className="ws ws-loading" role="status">{t("Opening your manuscript…")}</main>
     );
   if (isErrorBook || !book)
     return (
       <main className="ws ws-loading">
-        <h1>Unable to open this manuscript</h1>
+        <h1>{t("Unable to open this manuscript")}</h1>
         <p>
-          {errorBook instanceof Error ? errorBook.message : "Please try again."}
+          {errorBook instanceof Error ? errorBook.message : t("Please try again.")}
         </p>
-        <Link to="/books">Return to library</Link>
+        <Link to="/books">{t("Return to library")}</Link>
       </main>
     );
   return <Workspace key={`${book.userId}:${book.id}`} initialBook={book} />;
@@ -138,6 +138,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   );
   const [, render] = useReducer(n => n + 1, 0);
   const book = store.book;
+  const language = book.language ?? "en";
+  const t = studioTranslator(language);
   const scope = `roza:studio:${book.userId}:${book.id}`;
   const [searchParams, setSearchParams] = useSearchParams();
   const urlParams = useRef(searchParams);
@@ -252,7 +254,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       (format === "pdf" || format === "fountain") &&
       !book.chapters.some(chapter => !chapter.isArchived && chapter.format === "screenplay")
     ) {
-      setExportError("This book has no screenplay chapters to export. Set a chapter’s format to Screenplay and try again.");
+      setExportError(t("This book has no screenplay chapters to export. Set a chapter’s format to Screenplay and try again."));
       return;
     }
     const container = optionsDialog.current ?? undefined;
@@ -261,7 +263,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       else download(book, format, container);
     } catch (error) {
       console.error(`Studio export failed (${format})`, error);
-      setExportError(`Could not export the .${format} file. Please try again.`);
+      setExportError(t("Could not export the .{0} file. Please try again.", format));
     }
   }
   const optionsTitle = useId();
@@ -274,7 +276,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const [formatChapter, setFormatChapter] = useState<string | null>(null);
   const [restoreKey, setRestoreKey] = useState(0);
   const [removed, setRemoved] = useState<BookDataItem[]>([]);
-  const labels = studioItemLabels(category);
+  const labels = studioItemLabels(category, language);
   const lastRemoved = removed[removed.length - 1];
   const items = book[category].filter(item => !item.isArchived);
   const item = items.find(item => item.id === selected);
@@ -292,8 +294,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     ? matchingMainDraft(chapter, drafts)
     : undefined;
   const mainSourceLabel = mainSourceDraft
-    ? isMainBackup(mainSourceDraft) ? "Restored from backup" : `Promoted from ${mainSourceDraft.name}`
-    : matchingDraft ? `Matches ${matchingDraft.name}` : undefined;
+    ? isMainBackup(mainSourceDraft) ? t("Restored from backup") : t("Promoted from {0}", mainSourceDraft.name)
+    : matchingDraft ? t("Matches {0}", matchingDraft.name) : undefined;
   function openDraft(id: string, nextView: typeof view = view) {
     setVisitedDrafts(ids => ids.includes(id) ? ids : [...ids, id]);
     updateStudioUrl({ studioItem: selected, draft: id, tab: nextView,
@@ -311,8 +313,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   function addDraft(blank = false) {
     if (!chapter || store.recovery) return;
     let number = drafts.length + 1;
-    while (drafts.some(draft => draft.name === `Draft ${number}`)) number++;
-    const draft = createChapterDraft(chapter, `Draft ${number}`, blank);
+    while (drafts.some(draft => draft.name === t("Draft {0}", number))) number++;
+    const draft = createChapterDraft(chapter, t("Draft {0}", number), blank);
     editChapter(c => ({ ...c, drafts: [...(c.drafts || []), draft] }));
     openDraft(draft.id, "write");
   }
@@ -325,10 +327,10 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     if (!chapter || !activeDraft) return;
     const chapterId = chapter.id, id = activeDraft.id;
     const restoring = isMainBackup(activeDraft);
-    const action = restoring ? "Restore to Main" : "Promote to Main";
+    const action = restoring ? t("Restore to Main") : t("Promote to Main");
     const message = restoring
-      ? "Restore this backup to Main? The current Main will be saved under Main backups."
-      : `Replace Main with “${activeDraft.name}”? The current Main will be saved under Main backups.`;
+      ? t("Restore this backup to Main? The current Main will be saved under Main backups.")
+      : t("Replace Main with “{0}”? The current Main will be saved under Main backups.", activeDraft.name);
     if (await confirm({ title: `${action}?`, message, confirmLabel: action })) {
       editChapter(c => c.drafts?.some(d => d.id === id) ? promoteChapterDraft(c, id) : c, chapterId);
       setRestoreKey(n => n + 1);
@@ -338,8 +340,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   async function deleteDraft() {
     if (!chapter || !activeDraft) return;
     const chapterId = chapter.id, id = activeDraft.id;
-    const action = isMainBackup(activeDraft) ? "Delete backup" : "Delete draft";
-    if (await confirm({ title: `${action}?`, message: `Permanently delete “${draftDisplayName(activeDraft)}”? Main will be preserved.`, confirmLabel: action })) {
+    const action = isMainBackup(activeDraft) ? t("Delete backup") : t("Delete draft");
+    if (await confirm({ title: `${action}?`, message: t("Permanently delete “{0}”? Main will be preserved.", draftDisplayName(activeDraft)), confirmLabel: action })) {
       editChapter(c => ({
         ...c,
         mainSourceDraftId: c.mainSourceDraftId === id ? undefined : c.mainSourceDraftId,
@@ -374,9 +376,9 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   };
   const pageContext = item
     ? category === "chapters"
-      ? `CHAPTER ${String(items.indexOf(item) + 1).padStart(2, "0")} · ${words(text).toLocaleString()} WORDS · ${chapterLineCount.toLocaleString()} LINES`
-      : category.toUpperCase()
-    : "WRITING STUDIO";
+      ? `${t("CHAPTER")} ${String(items.indexOf(item) + 1).padStart(2, "0")} · ${words(text).toLocaleString()} ${t("WORDS")} · ${chapterLineCount.toLocaleString()} ${t("LINES")}`
+      : t(category.toUpperCase())
+    : t("WRITING STUDIO");
   function showView(next: typeof view) {
     if (next === view) return;
     if (next === "bible") setBibleTab("summary");
@@ -474,7 +476,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     };
     if ("name" in entry)
       entry.name =
-        category === "chapters" ? `Chapter ${items.length + 1}` : "Untitled";
+        category === "chapters" ? t("Chapter {0}", items.length + 1) : t("Untitled");
     store.edit(current => ({
       ...current,
       [category]: [...current[category], entry],
@@ -488,7 +490,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       !(await confirm({
         title: labels.removeTitle,
         message: labels.removeMessage(itemName(item, items.indexOf(item))),
-        confirmLabel: "Delete",
+        confirmLabel: t("Delete"),
       }))
     )
       return;
@@ -513,9 +515,9 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   async function archiveBook() {
     if (
       !(await confirm({
-        title: "Archive this book?",
-        message: `Archive “${book.name}”? It will be removed from your library. Its data is retained, but restoring a whole book currently requires support.`,
-        confirmLabel: "Archive",
+        title: t("Archive this book?"),
+        message: t("Archive “{0}”? It will be removed from your library. Its data is retained, but restoring a whole book currently requires support.", book.name),
+        confirmLabel: t("Archive"),
       }))
     )
       return;
@@ -524,10 +526,10 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       await bookApi.archive(book.id);
     } catch (error) {
       await confirm({
-        title: "Book not archived",
-        message: error instanceof Error ? error.message : "Unable to archive the manuscript. Please try again.",
-        confirmLabel: "OK",
-        cancelLabel: "Close",
+        title: t("Book not archived"),
+        message: error instanceof Error ? error.message : t("Unable to archive the manuscript. Please try again."),
+        confirmLabel: t("OK"),
+        cancelLabel: t("Close"),
       });
       return;
     }
@@ -543,11 +545,11 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     if (
       store.dirty &&
       !(await confirm({
-        title: "Leave with unsaved edits?",
+        title: t("Leave with unsaved edits?"),
         message:
-          "Your edits are not saved online. A local recovery draft will remain if browser storage is available. Leave the studio?",
-        confirmLabel: "Leave studio",
-        cancelLabel: "Keep writing",
+          t("Your edits are not saved online. A local recovery draft will remain if browser storage is available. Leave the studio?"),
+        confirmLabel: t("Leave studio"),
+        cancelLabel: t("Keep writing"),
       }))
     )
       return;
@@ -555,7 +557,10 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   }
 
   return (
+    <StudioLanguage.Provider value={language}>
     <main
+      lang={language}
+      dir={language === "he" ? "rtl" : "ltr"}
       className={`ws ws-studio ${tasks ? "ws-tasks-open" : ""} ${dark ? "ws-dark" : ""} ${activeDraft && !chapterBible ? "ws-draft-mode" : ""}`}
       style={{
         "--ws-font-size": `${size}px`,
@@ -608,14 +613,14 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         <button
           className="ws-back"
           onClick={() => void leave()}
-          aria-label="Back to library"
+          aria-label={t("Back to library")}
         >
-          <FiArrowLeft aria-hidden="true" /> <span>Library</span>
+          <FiArrowLeft className="ws-directional-icon" aria-hidden="true" /> <span>{t("Library")}</span>
         </button>
         <div className="ws-book-heading">
           <span className="ws-eyebrow">{pageContext}</span>
           <input
-            aria-label="Book title"
+            aria-label={t("Book title")}
             value={book.name}
             disabled={!!store.recovery}
             onChange={event =>
@@ -628,25 +633,21 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               if (!book.name.trim())
                 store.edit(current => ({
                   ...current,
-                  name: "Untitled manuscript",
+                  name: t("Untitled manuscript"),
                 }));
             }}
           />
         </div>
         {pageControls && (
           <div className="ws-header-views">
-            <div className="ws-segmented" data-view={view} role="group" aria-label="Page view">
+            <div className="ws-segmented" data-view={view} role="group" aria-label={t("Page view")}>
               <button aria-pressed={view === "write"} onClick={() => showView("write")}>
-                <FiEdit3 aria-hidden="true" />
-                Write
-              </button>
+                <FiEdit3 aria-hidden="true" />{t("Write")}</button>
               <button
                 aria-pressed={view === "read"}
                 onClick={() => showView("read")}
               >
-                <FiBookOpen aria-hidden="true" />
-                Read
-              </button>
+                <FiBookOpen aria-hidden="true" />{t("Read")}</button>
             </div>
           </div>
         )}
@@ -663,26 +664,22 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               className="ws-bible-button"
               aria-pressed={chapterBible}
               aria-controls={chapterBible ? "ws-chapter-bible" : undefined}
-              aria-label="Chapter Bible"
+              aria-label={t("Chapter Bible")}
               onClick={() => showView("bible")}
             >
-              <FiBook aria-hidden="true" />
-              Bible
-            </button>
+              <FiBook aria-hidden="true" />{t("Bible")}</button>
           )}
           {chapter && (
             <ItemMenu>
-              <summary className="ws-version" title="Chapter versions">
-                <span className="ws-version-label">{activeDraft ? draftDisplayName(activeDraft) : "Main"}</span>
+              <summary className="ws-version" title={t("Chapter versions")}>
+                <span className="ws-version-label">{activeDraft ? draftDisplayName(activeDraft) : t("Main")}</span>
                 <small> · {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}</small>
                 <FiChevronDown aria-hidden="true" />
               </summary>
               <div className="ws-version-menu">
-                <span className="ws-eyebrow">VERSIONS</span>
+                <span className="ws-eyebrow">{t("VERSIONS")}</span>
                 {chapterBible && (
-                  <button aria-current={!activeDraft || undefined} onClick={closeDraft}>
-                    Main
-                  </button>
+                  <button aria-current={!activeDraft || undefined} onClick={closeDraft}>{t("Main")}</button>
                 )}
                 {drafts.map(d => (
                   <button
@@ -693,7 +690,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     <span className="ws-version-name" title={d.name}>{draftDisplayName(d)}</span>
                     {(d.id === mainSourceDraft?.id || d.id === matchingDraft?.id) && (
                       <span className="ws-version-source">
-                        {d.id === mainSourceDraft?.id ? "Promoted to Main" : "Matches Main"}
+                        {d.id === mainSourceDraft?.id ? t("Promoted to Main") : t("Matches Main")}
                       </span>
                     )}
                     <small className="ws-version-meta">{draftTimestamp(d)}</small>
@@ -703,20 +700,16 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   </button>
                 ))}
                 <hr />
-                <button disabled={!!store.recovery} onClick={() => addDraft()}>
-                  Create draft from Main
-                </button>
-                <button disabled={!!store.recovery} onClick={() => addDraft(true)}>
-                  Create blank draft
-                </button>
+                <button disabled={!!store.recovery} onClick={() => addDraft()}>{t("Create draft from Main")}</button>
+                <button disabled={!!store.recovery} onClick={() => addDraft(true)}>{t("Create blank draft")}</button>
                 {mainBackups.length > 0 && (
                   <details className="ws-main-backups">
-                    <summary>Main backups ({mainBackups.length})</summary>
+                    <summary>{t("Main backups (")}{mainBackups.length})</summary>
                     {mainBackups.map(backup => (
                       <button key={backup.id} aria-current={backup.id === activeDraft?.id || undefined}
                         onClick={() => openDraft(backup.id, chapterBible ? "bible" : "write")}>
-                        {draftTimestamp(backup) || "Main backup"}
-                        {backup.id === mainSourceDraft?.id && <small className="ws-version-meta">Restored to Main</small>}
+                        {draftTimestamp(backup) || t("Main backup")}
+                        {backup.id === mainSourceDraft?.id && <small className="ws-version-meta">{t("Restored to Main")}</small>}
                       </button>
                     ))}
                   </details>
@@ -725,7 +718,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             </ItemMenu>
           )}
           <ItemMenu>
-            <summary className="ws-more" aria-label="More" title="More">
+            <summary className="ws-more" aria-label={t("More")} title={t("More")}>
               •••
             </summary>
             <div className="ws-more-menu">
@@ -739,9 +732,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       type="button"
                       disabled={!!store.recovery || !!activeDraft}
                       onClick={() => setFormatChapter(item.id)}
-                    >
-                      Chapter Format
-                    </button>
+                    >{t("Chapter Format")}</button>
                   )}
                   <button disabled={!!store.recovery} onClick={removeItem}>
                     {labels.remove}
@@ -749,7 +740,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   <hr />
                 </>
               )}
-              <span className="ws-eyebrow">STUDIO</span>
+              <span className="ws-eyebrow">{t("STUDIO")}</span>
               <StudioFullscreenButton />
               {canPublish && (
                 <button
@@ -757,81 +748,65 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   disabled={!!store.recovery}
                   onClick={() => setPublishOpen(true)}
                   aria-haspopup="dialog"
-                >
-                  Publish EPUB
-                </button>
+                >{t("Publish EPUB")}</button>
               )}
               <button
                 type="button"
                 onClick={() => optionsDialog.current?.showModal()}
                 aria-haspopup="dialog"
-              >
-                Options
-              </button>
+              >{t("Options")}</button>
               <button
                 type="button"
                 className="ws-menu-danger"
                 disabled={!!store.recovery}
                 onClick={() => void archiveBook()}
-              >
-                Archive book
-              </button>
+              >{t("Archive book")}</button>
             </div>
           </ItemMenu>
           <AppSwitcher
             triggerClassName="ws-app-switcher"
+            language={language}
             onNavigate={path => void leave(path)}
           />
         </div>
       </header>
       {store.state === "error" && (
         <div className="ws-notice ws-error" role="alert">
-          {store.error}{" "}
-          <button onClick={() => download(book, "json")}>
-            Download draft backup
-          </button>
+          {t(store.error)}{" "}
+          <button onClick={() => download(book, "json")}>{t("Download draft backup")}</button>
         </div>
       )}
       {store.storageError && (
-        <div className="ws-notice ws-error" role="alert">
-          Browser recovery storage is unavailable or full. Keep this page open
-          until saved, or download a backup.
-        </div>
+        <div className="ws-notice ws-error" role="alert">{t("Browser recovery storage is unavailable or full. Keep this page open until saved, or download a backup.")}</div>
       )}
       {store.recovery && (
         <div className="ws-notice" role="alert">
-          <strong>A local draft is waiting.</strong>{" "}
+          <strong>{t("A local draft is waiting.")}</strong>{" "}
           {store.canRestore()
-            ? "Restore your unsaved writing or keep the server version."
-            : "The server version changed. Download your draft to compare before discarding it."}{" "}
+            ? t("Restore your unsaved writing or keep the server version.")
+            : t("The server version changed. Download your draft to compare before discarding it.")}{" "}
           {store.canRestore() && (
             <button
               onClick={() => {
                 store.restore();
                 setRestoreKey(n => n + 1);
               }}
-            >
-              Restore draft
-            </button>
+            >{t("Restore draft")}</button>
           )}
-          <button onClick={() => download(store.recovery!.book, "json")}>
-            Download recovery draft
-          </button>
+          <button onClick={() => download(store.recovery!.book, "json")}>{t("Download recovery draft")}</button>
           <button
             onClick={async () => {
               if (
                 await confirm({
-                  title: "Discard recovery draft?",
+                  title: t("Discard recovery draft?"),
                   message:
-                    "Discard the local recovery draft and keep the server version?",
-                  confirmLabel: "Discard draft",
+                    t("Discard the local recovery draft and keep the server version?"),
+                  confirmLabel: t("Discard draft"),
                 })
               )
                 store.discardRecovery();
             }}
-          >
-            Keep server version
-          </button>
+          >{t("Keep server version")}</button>
         </div>
       )}
       <dialog
@@ -842,12 +817,26 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}
       >
         <header>
-          <h2 id={optionsTitle}>Studio options</h2>
-          <button type="button" onClick={() => optionsDialog.current?.close()}>Close</button>
+          <h2 id={optionsTitle}>{t("Studio options")}</h2>
+          <button type="button" onClick={() => optionsDialog.current?.close()}>{t("Close")}</button>
         </header>
         <div className="ws-options">
           <label>
-            Appearance{" "}
+            {t("Book language")}
+            <select
+              value={language}
+              disabled={!!store.recovery}
+              onChange={event => {
+                const language = event.target.value === "he" ? "he" : "en";
+                store.edit(current => ({ ...current, language }));
+                void store.flush();
+              }}
+            >
+              <option value="en" lang="en">English</option>
+              <option value="he" lang="he">עברית</option>
+            </select>
+          </label>
+          <label>{t("Appearance")}{" "}
             <select
               value={dark ? "dark" : "light"}
               onChange={event => {
@@ -855,12 +844,11 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                 remember("roza:studio:theme", event.target.value);
               }}
             >
-              <option value="light">Roza light</option>
-              <option value="dark">Roza dark</option>
+              <option value="light">{t("Roza light")}</option>
+              <option value="dark">{t("Roza dark")}</option>
             </select>
           </label>
-          <label>
-            Text size{" "}
+          <label>{t("Text size")}{" "}
             <select
               value={size}
               onChange={event => {
@@ -868,13 +856,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                 remember("roza:studio:font", event.target.value);
               }}
             >
-              <option value="18">Small</option>
-              <option value="20">Comfortable</option>
-              <option value="24">Large</option>
+              <option value="18">{t("Small")}</option>
+              <option value="20">{t("Comfortable")}</option>
+              <option value="24">{t("Large")}</option>
             </select>
           </label>
-          <label>
-            Manuscript word goal{" "}
+          <label>{t("Manuscript word goal")}{" "}
             <input
               type="number"
               min="1"
@@ -888,33 +875,18 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               }}
             />
           </label>
-          <button type="button" onClick={() => exportFromOptions("json")}>
-            Download backup (.json)
-          </button>
-          <button type="button" onClick={() => exportFromOptions("html")}>
-            Export manuscript (.html)
-          </button>
-          <button type="button" onClick={() => exportFromOptions("pdf")}>
-            Export screenplay (.pdf)
-          </button>
-          <button type="button" onClick={() => exportFromOptions("fountain")}>
-            Export screenplay (.fountain)
-          </button>
+          <button type="button" onClick={() => exportFromOptions("json")}>{t("Download backup (.json)")}</button>
+          <button type="button" onClick={() => exportFromOptions("html")}>{t("Export manuscript (.html)")}</button>
+          <button type="button" onClick={() => exportFromOptions("pdf")}>{t("Export screenplay (.pdf)")}</button>
+          <button type="button" onClick={() => exportFromOptions("fountain")}>{t("Export screenplay (.fountain)")}</button>
           {exportError && <div className="ws-notice ws-error" role="alert">{exportError}</div>}
-          <p>
-            HTML preserves formatting and chapter order. Open it in your browser
-            to print or save as PDF. Backups include planning notes.
-          </p>
-          <p>
-            Shortcuts: Ctrl/Cmd+S save · Ctrl/Cmd+B/I/U formatting · Ctrl/Cmd+Z
-            undo. Browser find remains
-            available.
-          </p>
+          <p>{t("HTML preserves formatting and chapter order. Open it in your browser to print or save as PDF. Backups include planning notes.")}</p>
+          <p>{t("Shortcuts: Ctrl/Cmd+S save · Ctrl/Cmd+B/I/U formatting · Ctrl/Cmd+Z undo. Browser find remains available.")}</p>
           {([
-            ["Word highlight color", "highlight", wordColorKey, wordColor, setWordColor],
-            ["Word text color", "text", wordTextColorKey, wordForeground, setWordTextColor],
-            ["Sentence highlight color", "highlight", sentenceColorKey, sentenceColor, setSentenceColor],
-            ["Sentence text color", "text", sentenceTextColorKey, sentenceForeground, setSentenceTextColor],
+            [t("Word highlight color"), "highlight", wordColorKey, wordColor, setWordColor],
+            [t("Word text color"), "text", wordTextColorKey, wordForeground, setWordTextColor],
+            [t("Sentence highlight color"), "highlight", sentenceColorKey, sentenceColor, setSentenceColor],
+            [t("Sentence text color"), "text", sentenceTextColorKey, sentenceForeground, setSentenceTextColor],
           ] as const).map(([label, kind, key, value, setColor]) => {
             const labelId = `${optionsTitle}-${key}`;
             return (
@@ -936,24 +908,24 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           aria-expanded={drawer}
           aria-controls="studio-navigation"
         >
-          ☰ {sectionLabel(section)}{" "}
+          ☰ {t(sectionLabel(section))}{" "}
           <span>
             {!overview && !tasks && item
               ? itemName(item, items.indexOf(item))
-              : "Choose a workspace"}
+              : t("Choose a workspace")}
           </span>
         </button>
         <aside
           id="studio-navigation"
           className={`ws-sidebar ${drawer ? "ws-drawer-open" : ""}`}
-          aria-label="Manuscript navigation"
+          aria-label={t("Manuscript navigation")}
         >
           <div className="ws-sidebar-top">
-            <span className="ws-eyebrow">YOUR MANUSCRIPT</span>
+            <span className="ws-eyebrow">{t("YOUR MANUSCRIPT")}</span>
             <button
               className="ws-drawer-close"
               onClick={() => setDrawer(false)}
-              aria-label="Close chapter navigation"
+              aria-label={t("Close chapter navigation")}
             >
               ×
             </button>
@@ -967,8 +939,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             <>
               <input
                 type="search"
-                aria-label="Search manuscript"
-                placeholder="Search titles and text…"
+                aria-label={t("Search manuscript")}
+                placeholder={t("Search titles and text…")}
                 value={search}
                 onChange={event => setSearch(event.target.value)}
               />
@@ -989,9 +961,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       <small>
                         {words(
                           "text" in entry ? entry.text : entry.description,
-                        ).toLocaleString()}{" "}
-                        words
-                      </small>
+                        ).toLocaleString()}{" "}{t("words")}</small>
                     </span>
                   </button>
                 ))}
@@ -1013,16 +983,15 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           <div className="ws-progress">
             <span>
               {total.toLocaleString()}{" "}
-              <small>/ {goal.toLocaleString()} words</small>
+              <small>/ {goal.toLocaleString()}{" " + t("words")}</small>
             </span>
             <progress
               value={Math.min(total, goal)}
               max={goal}
-              aria-label="Manuscript goal"
+              aria-label={t("Manuscript goal")}
             />
             <small>
-              {Math.round((total / goal) * 100)}% of your manuscript goal
-            </small>
+              {Math.round((total / goal) * 100)}{t("% of your manuscript goal")}</small>
           </div>
         </aside>
         {overview && (
@@ -1047,19 +1016,18 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         )}
         <section
           className="ws-writing"
-          aria-label="Writing workspace"
+          aria-label={t("Writing workspace")}
           style={overview || tasks ? { display: "none" } : undefined}
         >
           {item ? (
             <>
-              {activeDraft && !chapterBible && <nav className="ws-draft-mobile-switch" aria-label="Writing panel"><button aria-pressed={mobilePane === "main"} onClick={() => setMobilePane("main")}>Main</button><button aria-pressed={mobilePane === "draft"} onClick={() => setMobilePane("draft")}>Draft</button></nav>}
+              {activeDraft && !chapterBible && <nav className="ws-draft-mobile-switch" aria-label={t("Writing panel")}><button aria-pressed={mobilePane === "main"} onClick={() => setMobilePane("main")}>{t("Main")}</button><button aria-pressed={mobilePane === "draft"} onClick={() => setMobilePane("draft")}>{t("Draft")}</button></nav>}
               <div className={`ws-draft-layout ws-show-${mobilePane}`}>
               <article
                 className={`ws-page ws-main-pane ${chapterBible && item.type === "chapters" ? "ws-chapter-bible-page" : ""}`}
               >
                 {activeDraft && !chapterBible && (
-                  <h2 className="ws-main-label">
-                    Main{mainSourceLabel && ` · ${mainSourceLabel}`}
+                  <h2 className="ws-main-label">{t("Main")}{mainSourceLabel && ` · ${mainSourceLabel}`}
                   </h2>
                 )}
                 {!(chapterBible && item.type === "chapters") && (
@@ -1123,14 +1091,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     />
                     <footer className="ws-page-footer">
                       <span>
-                        {words(text).toLocaleString()} words ·{" "}
-                        {Math.max(1, Math.ceil(words(text) / 200))} min
-                        read
-                      </span>
+                        {words(text).toLocaleString()}{" " + t("words ·")}{" "}
+                        {Math.max(1, Math.ceil(words(text) / 200))}{" " + t("min read")}</span>
                       <span className={preview ? undefined : "ws-writing-prompt"}>
                         {preview
-                          ? "Reading preview"
-                          : "Make room for your next idea."}
+                          ? t("Reading preview")
+                          : t("Make room for your next idea.")}
                       </span>
                     </footer>
                   </>
@@ -1148,15 +1114,9 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             </>
           ) : (
             <div className="ws-empty">
-              <span className="ws-eyebrow">A PLACE FOR YOUR STORY</span>
-              <h1>
-                Every book starts
-                <br />
-                with a blank page.
-              </h1>
-              <p>
-                Add your first {labels.noun}, and make it yours.
-              </p>
+              <span className="ws-eyebrow">{t("A PLACE FOR YOUR STORY")}</span>
+              <h1>{t("Every book starts")}<br />{t("with a blank page.")}</h1>
+              <p>{t("Add your first") + " "}{labels.noun}{t(", and make it yours.")}</p>
               <button
                 className="ws-primary"
                 disabled={!!store.recovery}
@@ -1169,11 +1129,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           {lastRemoved && (
             <div className="ws-notice">
               {studioItemLabels(lastRemoved.type).removedNotice}{" "}
-              <button onClick={undoRemove}>Undo delete</button>
+              <button onClick={undoRemove}>{t("Undo delete")}</button>
             </div>
           )}
         </section>
       </div>
     </main>
+    </StudioLanguage.Provider>
   );
 }

@@ -26,6 +26,7 @@ const bookSchema = new Schema<IBook>(
       required: [true, "Please provide a name"],
       trim: true,
     },
+    language: { type: String, enum: ["en", "he"] },
     audiobookNarrator: {
       type: new Schema({
         engine: { type: String, enum: ["system", "kokoro"], required: true },

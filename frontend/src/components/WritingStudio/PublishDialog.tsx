@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from "react";
 import type {
   Book,
@@ -92,6 +93,7 @@ export function PublishDialog({
   onOpenReader: (readerBookId: string) => void;
   onClose: () => void;
 }) {
+  const t = useStudioTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const heading = useId();
@@ -100,7 +102,7 @@ export function PublishDialog({
   const saved = book.publishing;
   const [title, setTitle] = useState(saved?.title || book.name);
   const [authorName, setAuthorName] = useState(saved?.author ?? author);
-  const [language, setLanguage] = useState<BookLanguage>(saved?.language || detectLanguage(book));
+  const [language, setLanguage] = useState<BookLanguage>(saved?.language || book.language || detectLanguage(book));
   const [includeTitlePage, setIncludeTitlePage] = useState(saved?.includeTitlePage ?? true);
   const [includeToc, setIncludeToc] = useState(saved?.includeToc ?? true);
   const [chapterIds, setChapterIds] = useState(() => initialChapters(book, chapters));
@@ -132,9 +134,9 @@ export function PublishDialog({
     cover,
   });
   const invalid = !title.trim()
-    ? "Enter a title."
+    ? t("Enter a title.")
     : !chapterIds.length
-      ? "Choose at least one chapter."
+      ? t("Choose at least one chapter.")
       : "";
 
   async function run(kind: "save" | "download") {
@@ -144,7 +146,7 @@ export function PublishDialog({
     setStatus("");
     try {
       if (!(await prepare()))
-        throw new Error("Your latest edits are not saved yet. Save the manuscript, then try again.");
+        throw new Error(t("Your latest edits are not saved yet. Save the manuscript, then try again."));
       if (kind === "download") {
         const blob = await readerApiService.downloadStudioEpub(book.id, request());
         const link = document.createElement("a");
@@ -152,15 +154,15 @@ export function PublishDialog({
         link.download = (title.trim().replace(/[\\/:*?"<>|]/g, "") || "book") + ".epub";
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        setStatus("EPUB downloaded.");
+        setStatus(t("EPUB downloaded."));
       } else {
         const result = await readerApiService.publishStudioBook(book.id, request());
         setPublishing({ ...result, cover });
         onPublished({ ...result, cover });
-        setStatus(publishing?.readerBookId ? "EPUB updated in the Reading Room." : "EPUB saved to the Reading Room.");
+        setStatus(publishing?.readerBookId ? t("EPUB updated in the Reading Room.") : t("EPUB saved to the Reading Room."));
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Something went wrong. Try again.");
+      setError(failure instanceof Error ? failure.message : t("Something went wrong. Try again."));
     } finally {
       setBusy("");
     }
@@ -174,7 +176,7 @@ export function PublishDialog({
     try {
       setCover(await readCover(file));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "This image could not be read.");
+      setError(failure instanceof Error ? failure.message : t("This image could not be read."));
     }
   }
 
@@ -203,41 +205,34 @@ export function PublishDialog({
       >
         <header className="ws-publish-head">
           <div>
-            <h2 id={heading}>Publish EPUB</h2>
+            <h2 id={heading}>{t("Publish EPUB")}</h2>
             {publishing?.readerBookId ? (
-              <p className={outdated ? "ws-publish-state is-outdated" : "ws-publish-state"}>
-                Saved {formatDate(publishing.publishedAt)}
+              <p className={outdated ? "ws-publish-state is-outdated" : "ws-publish-state"}>{t("Saved") + " "}{formatDate(publishing.publishedAt)}
                 {outdated ? " · the manuscript changed since" : " · up to date"}
               </p>
             ) : (
-              <p className="ws-publish-state">Not published yet</p>
+              <p className="ws-publish-state">{t("Not published yet")}</p>
             )}
           </div>
-          <button type="button" disabled={!!busy} onClick={onClose}>
-            Close
-          </button>
+          <button type="button" disabled={!!busy} onClick={onClose}>{t("Close")}</button>
         </header>
 
         <div className="ws-publish-body">
-          <section className="ws-publish-meta" aria-label="Book details">
+          <section className="ws-publish-meta" aria-label={t("Book details")}>
             <div className="ws-publish-fields">
-              <label>
-                Title
-                <input dir="auto" required maxLength={300} value={title} onChange={event => setTitle(event.target.value)} />
+              <label>{t("Title")}<input dir="auto" required maxLength={300} value={title} onChange={event => setTitle(event.target.value)} />
               </label>
-              <label>
-                Author
-                <input dir="auto" maxLength={300} value={authorName} onChange={event => setAuthorName(event.target.value)} />
+              <label>{t("Author")}<input dir="auto" maxLength={300} value={authorName} onChange={event => setAuthorName(event.target.value)} />
               </label>
               <div className="ws-publish-field">
-                <span id={languageLabel}>Language</span>
+                <span id={languageLabel}>{t("Language")}</span>
                 <ReaderSelect
                   id="ws-publish-language"
                   labelId={languageLabel}
                   value={language}
                   options={[
-                    { value: "he", label: "Hebrew · right to left" },
-                    { value: "en", label: "English · left to right" },
+                    { value: "he", label: t("Hebrew · right to left") },
+                    { value: "en", label: t("English · left to right") },
                   ]}
                   onChange={setLanguage}
                 />
@@ -245,33 +240,28 @@ export function PublishDialog({
             </div>
             <div className="ws-publish-cover">
               {cover ? (
-                <img src={cover} alt="Cover preview" />
+                <img src={cover} alt={t("Cover preview")} />
               ) : (
                 <div className="ws-publish-cover-empty" dir="auto">
                   <span>{title.trim() || book.name}</span>
-                  <small>No cover</small>
+                  <small>{t("No cover")}</small>
                 </div>
               )}
               <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={event => void pickCover(event)} />
               <div className="ws-publish-cover-actions">
                 <button type="button" onClick={() => fileInput.current?.click()}>
-                  {cover ? "Change cover" : "Add cover"}
+                  {cover ? t("Change cover") : t("Add cover")}
                 </button>
                 {cover && (
-                  <button type="button" onClick={() => setCover("")}>
-                    Remove
-                  </button>
+                  <button type="button" onClick={() => setCover("")}>{t("Remove")}</button>
                 )}
               </div>
             </div>
           </section>
 
           <fieldset className="ws-publish-chapters">
-            <legend>
-              Chapters
-              <span>
-                {chapterIds.length} of {chapters.length} · {includedWords.toLocaleString()} words
-              </span>
+            <legend>{t("Chapters")}<span>
+                {chapterIds.length}{" " + t("of") + " "}{chapters.length} · {includedWords.toLocaleString()}{" " + t("words")}</span>
             </legend>
             <ul>
               {chapters.map((chapter, index) => {
@@ -285,8 +275,8 @@ export function PublishDialog({
                         onChange={event => toggleChapter(chapter.id, event.target.checked)}
                       />
                       <span className="ws-publish-chapter-name" dir="auto">
-                        {index + 1}. {chapter.name.trim() || "Untitled"}
-                        {chapter.format === "screenplay" && <small className="ws-publish-tag">Screenplay</small>}
+                        {index + 1}. {chapter.name.trim() || t("Untitled")}
+                        {chapter.format === "screenplay" && <small className="ws-publish-tag">{t("Screenplay")}</small>}
                       </span>
                       <span className="ws-publish-words">{count ? count.toLocaleString() : "Empty"}</span>
                     </label>
@@ -297,15 +287,11 @@ export function PublishDialog({
           </fieldset>
 
           <fieldset className="ws-publish-options">
-            <legend>Include</legend>
+            <legend>{t("Include")}</legend>
             <label>
-              <input type="checkbox" checked={includeTitlePage} onChange={event => setIncludeTitlePage(event.target.checked)} />
-              Title page
-            </label>
+              <input type="checkbox" checked={includeTitlePage} onChange={event => setIncludeTitlePage(event.target.checked)} />{t("Title page")}</label>
             <label>
-              <input type="checkbox" checked={includeToc} onChange={event => setIncludeToc(event.target.checked)} />
-              Table of contents
-            </label>
+              <input type="checkbox" checked={includeToc} onChange={event => setIncludeToc(event.target.checked)} />{t("Table of contents")}</label>
           </fieldset>
         </div>
 
@@ -316,16 +302,14 @@ export function PublishDialog({
 
         <footer className="ws-publish-actions">
           {publishing?.readerBookId && (
-            <button type="button" className="ws-publish-open" disabled={!!busy} onClick={() => onOpenReader(publishing.readerBookId!)}>
-              Open in Reading Room
-            </button>
+            <button type="button" className="ws-publish-open" disabled={!!busy} onClick={() => onOpenReader(publishing.readerBookId!)}>{t("Open in Reading Room")}</button>
           )}
           <span className="ws-publish-spacer" />
           <button type="button" disabled={!!busy} onClick={() => void run("download")}>
-            {busy === "download" ? "Building…" : "Download .epub"}
+            {busy === "download" ? t("Building…") : "Download .epub"}
           </button>
           <button type="submit" className="app-confirm-action" disabled={!!busy}>
-            {busy === "save" ? "Saving…" : publishing?.readerBookId ? "Update EPUB" : "Save EPUB"}
+            {busy === "save" ? t("Saving…") : publishing?.readerBookId ? t("Update EPUB") : t("Save EPUB")}
           </button>
         </footer>
       </form>

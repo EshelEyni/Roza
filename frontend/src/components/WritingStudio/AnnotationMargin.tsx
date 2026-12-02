@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import {
   FiChevronDown,
   FiChevronUp,
@@ -55,6 +56,7 @@ export function AnnotationMargin({
   onReveal?: () => void;
   onConfirm?: (note: ChapterAnnotation) => void;
 }) {
+  const t = useStudioTranslation();
   const editor = useSlate();
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<{ note: ChapterAnnotation; index: number } | null>(null);
@@ -351,13 +353,11 @@ export function AnnotationMargin({
     >
       {deleted && (
         <div className="ws-note-toast" role="status">
-          <span>Note deleted</span>
-          <button type="button" onClick={undoDelete}>
-            Undo
-          </button>
+          <span>{t("Note deleted")}</span>
+          <button type="button" onClick={undoDelete}>{t("Undo")}</button>
         </div>
       )}
-      <div className="ws-line-gutter" aria-label="Paragraph numbers and notes">
+      <div className="ws-line-gutter" aria-label={t("Paragraph numbers and notes")}>
         {lines.map(line => {
           const attached = notesByLine.get(line.number) || [];
           return (
@@ -368,7 +368,7 @@ export function AnnotationMargin({
             >
               <span
                 className="ws-line-number"
-                title={`Paragraph ${line.number}${attached.length ? ` · ${attached.length} notes` : ""}`}
+                title={`Paragraph ${line.number}${attached.length ? t(" · {0} notes", attached.length) : ""}`}
               >
                 {line.number}
                 {attached.length > 0 && <span aria-hidden="true"> •</span>}
@@ -377,8 +377,8 @@ export function AnnotationMargin({
                 <button
                   type="button"
                   className="ws-add-annotation"
-                  aria-label={`Add note to line ${line.number}`}
-                  title="Add note"
+                  aria-label={t("Add note to line {0}", line.number)}
+                  title={t("Add note")}
                   onMouseDown={event => event.preventDefault()}
                   onClick={() => onAddAtLine(line.range)}
                 >
@@ -390,11 +390,9 @@ export function AnnotationMargin({
         })}
       </div>
       {visible && (
-        <aside className="ws-annotation-rail" aria-label="Chapter annotations">
+        <aside className="ws-annotation-rail" aria-label={t("Chapter annotations")}>
           {notes.every(note => note.general) && (
-            <p className="ws-annotation-hint">
-              Use + beside a paragraph to leave a note.
-            </p>
+            <p className="ws-annotation-hint">{t("Use + beside a paragraph to leave a note.")}</p>
           )}
           {layout.map(position => {
             const { note, number } = notesById.get(position.id)!;
@@ -433,16 +431,16 @@ export function AnnotationMargin({
                     : { top: position.top, zIndex: menuOpen ? 4 : expanded ? 3 : 1 }
                 }
                 aria-label={
-                  note.general ? "General note" : detached
-                    ? "Unattached note"
-                    : `Note on paragraph ${line ? line.number : ""}`
+                  note.general ? t("General note") : detached
+                    ? t("Unattached note")
+                    : t("Note on paragraph {0}", line ? line.number : "")
                 }
               >
                 <header
                   className="ws-note-head"
                   tabIndex={0}
-                  aria-label="Move note"
-                  title="Drag to move. Arrow keys move it, Escape returns it to the margin."
+                  aria-label={t("Move note")}
+                  title={t("Drag to move. Arrow keys move it, Escape returns it to the margin.")}
                   style={{ height: position.height ? position.height - 2 : undefined, minHeight: position.height ? position.height - 2 : undefined }}
                   onKeyDown={event => {
                     if (event.target !== event.currentTarget) return;
@@ -535,15 +533,15 @@ export function AnnotationMargin({
                       aria-expanded={false}
                       onClick={() => select(note)}
                     >
-                      {note.content || "New note"}
+                      {note.content || t("New note")}
                     </button>
                   )}
                   <div className="ws-note-tools">
                     <button
                       type="button"
                       className="ws-note-icon"
-                      aria-label={expanded ? "Close note" : "Open note"}
-                      title={expanded ? "Close (Esc)" : "Open note"}
+                      aria-label={expanded ? t("Close note") : t("Open note")}
+                      title={expanded ? "Close (Esc)" : t("Open note")}
                       aria-expanded={expanded}
                       onClick={() => (expanded ? closeNote(note) : select(note))}
                     >
@@ -556,7 +554,7 @@ export function AnnotationMargin({
                     <button
                       type="button"
                       className="ws-note-icon ws-note-more"
-                      aria-label="More actions"
+                      aria-label={t("More actions")}
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
                       onClick={() => setMenuFor(menuOpen ? null : note.id)}
@@ -566,7 +564,7 @@ export function AnnotationMargin({
                   </div>
                 </header>
                 {menuOpen && (
-                  <div className="ws-note-menu" role="menu" aria-label="Note actions">
+                  <div className="ws-note-menu" role="menu" aria-label={t("Note actions")}>
                     <button
                       type="button"
                       role="menuitem"
@@ -576,9 +574,7 @@ export function AnnotationMargin({
                         setMenuFor(null);
                       }}
                     >
-                      <FiCopy size={14} aria-hidden="true" />
-                      Copy note
-                    </button>
+                      <FiCopy size={14} aria-hidden="true" />{t("Copy note")}</button>
                     {temp && (
                       <button
                         type="button"
@@ -588,9 +584,7 @@ export function AnnotationMargin({
                           setMenuFor(null);
                         }}
                       >
-                        <FiCornerDownLeft size={14} aria-hidden="true" />
-                        Return to margin
-                      </button>
+                        <FiCornerDownLeft size={14} aria-hidden="true" />{t("Return to margin")}</button>
                     )}
                     {!readOnly && (
                       <>
@@ -601,9 +595,7 @@ export function AnnotationMargin({
                           className="ws-note-danger"
                           onClick={() => remove(note)}
                         >
-                          <FiTrash2 size={14} aria-hidden="true" />
-                          Delete note
-                        </button>
+                          <FiTrash2 size={14} aria-hidden="true" />{t("Delete note")}</button>
                       </>
                     )}
                   </div>
@@ -614,7 +606,7 @@ export function AnnotationMargin({
                       <button
                         type="button"
                         className="ws-note-quote"
-                        title="Show in text"
+                        title={t("Show in text")}
                         onClick={() => jump(note)}
                       >
                         {note.quote}
@@ -622,9 +614,7 @@ export function AnnotationMargin({
                     )}
                     {detached && (
                       <div className="ws-note-detached">
-                        <strong>The original text was removed.</strong>
-                        Your note is safe.
-                        {!readOnly && " Select text in the chapter to pin it there."}
+                        <strong>{t("The original text was removed.")}</strong>{t("Your note is safe.")}{!readOnly && " Select text in the chapter to pin it there."}
                         {!readOnly && (
                           <button
                             type="button"
@@ -654,9 +644,7 @@ export function AnnotationMargin({
                                 ),
                               );
                             }}
-                          >
-                            Attach to selected text
-                          </button>
+                          >{t("Attach to selected text")}</button>
                         )}
                       </div>
                     )}
@@ -664,8 +652,8 @@ export function AnnotationMargin({
                       ref={fitText}
                       rows={1}
                       autoFocus={!readOnly && !note.content}
-                      aria-label="Annotation text"
-                      placeholder="Leave a thought…"
+                      aria-label={t("Annotation text")}
+                      placeholder={t("Leave a thought…")}
                       readOnly={readOnly}
                       maxLength={50000}
                       value={note.content}

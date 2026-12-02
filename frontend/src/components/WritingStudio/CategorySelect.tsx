@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useEffect, useId, useRef, useState } from "react";
 import { sectionLabel, StudioSection } from "./studioNavigation";
 export function CategorySelect({
@@ -9,12 +10,13 @@ export function CategorySelect({
   options: StudioSection[];
   onChange: (value: StudioSection) => void;
 }) {
+  const t = useStudioTranslation();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const label = sectionLabel;
+  const label = (section: StudioSection) => t(sectionLabel(section));
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
@@ -39,7 +41,7 @@ export function CategorySelect({
         ref={button}
         type="button"
         role="combobox"
-        aria-label="Manuscript category"
+        aria-label={t("Manuscript category")}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-controls={id}
@@ -90,7 +92,7 @@ export function CategorySelect({
             !event.altKey
           ) {
             const index = options.findIndex((option) =>
-              option.startsWith(event.key.toLowerCase()),
+              label(option).toLowerCase().startsWith(event.key.toLowerCase()),
             );
             if (index >= 0) {
               event.preventDefault();
@@ -107,7 +109,7 @@ export function CategorySelect({
         <div
           id={id}
           role="listbox"
-          aria-label="Manuscript categories"
+          aria-label={t("Manuscript categories")}
           className="ws-category-options"
         >
           {options.map((option, index) => (

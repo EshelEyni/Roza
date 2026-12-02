@@ -203,8 +203,8 @@
 }
 @media (max-width: 760px) {
   .ws-page.ws-chapter-bible-page {
-    padding-left: 46px;
-    padding-right: 18px;
+    padding-inline-start: 46px;
+    padding-inline-end: 18px;
   }
 }
 .cp-chapter-context {

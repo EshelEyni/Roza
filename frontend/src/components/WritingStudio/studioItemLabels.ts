@@ -1,4 +1,4 @@
-import type { BooKDataItemType } from "../../../../shared/types/books";
+import type { BookLanguage, BooKDataItemType } from "../../../../shared/types/books";
 
 const nouns: Record<BooKDataItemType, string> = {
   chapters: "chapter",
@@ -8,6 +8,14 @@ const nouns: Record<BooKDataItemType, string> = {
   notes: "note",
 };
 
+const hebrewNouns: Record<BooKDataItemType, { noun: string; plural: string; deleted: string }> = {
+  chapters: { noun: "פרק", plural: "פרקים", deleted: "הפרק נמחק." },
+  characters: { noun: "דמות", plural: "דמויות", deleted: "הדמות נמחקה." },
+  plotlines: { noun: "קו עלילה", plural: "קווי עלילה", deleted: "קו העלילה נמחק." },
+  themes: { noun: "נושא", plural: "נושאים", deleted: "הנושא נמחק." },
+  notes: { noun: "הערה", plural: "הערות", deleted: "ההערה נמחקה." },
+};
+
 const capitalize = (value: string) => value[0].toUpperCase() + value.slice(1);
 
 /**
@@ -15,7 +23,24 @@ const capitalize = (value: string) => value[0].toUpperCase() + value.slice(1);
  * "Delete" is a soft delete: the item is archived on the server, so planning
  * links and tasks that point at it stay valid.
  */
-export function studioItemLabels(type: BooKDataItemType) {
+export function studioItemLabels(type: BooKDataItemType, language: BookLanguage = "en") {
+  if (language === "he") {
+    const { noun, plural, deleted } = hebrewNouns[type];
+    return {
+      noun,
+      add: `הוספת ${noun}`,
+      create: `יצירת ${noun}`,
+      menuHeading: `פעולות: ${noun}`,
+      remove: `מחיקת ${noun}`,
+      removeTitle: `למחוק את הפריט?`,
+      removeMessage: (name: string) => `למחוק את „${name}”? אפשר לבטל את המחיקה לפני היציאה מסביבת הכתיבה.`,
+      removedNotice: deleted,
+      titleField: `שם: ${noun}`,
+      untitled: "ללא שם",
+      noMatches: `לא נמצאו ${plural}.`,
+      emptyList: `אין ${plural} עדיין.`,
+    };
+  }
   const noun = nouns[type];
   const Noun = capitalize(noun);
   return {

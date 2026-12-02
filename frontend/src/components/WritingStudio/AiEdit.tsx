@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useEffect, useRef, useState } from "react";
 import { createEditor, Editor, Range } from "slate";
 import { useSlate } from "slate-react";
@@ -36,6 +37,7 @@ const actions = {
   custom: "Custom Instruction",
 };
 export function AiEdit({ context }: { context: AiEditingContext }) {
+  const t = useStudioTranslation();
   const editor = useSlate();
   const latestContext = useRef(context);
   latestContext.current = context;
@@ -100,14 +102,14 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
     latestContext.current.onDraft?.(
       copy.children as SlateCustomElement[],
       notes,
-      `AI · ${actions[action]}`,
+      `AI · ${t(actions[action])}`,
     );
   }
   async function generate() {
     if (!snapshot || busy) return;
     if (!isCurrentEdit(editor, snapshot)) {
       setError(
-        "The source text changed. Close this review and select the text again.",
+        t("The source text changed. Close this review and select the text again."),
       );
       return;
     }
@@ -131,7 +133,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
       if (token !== generation.current) return;
       const revised = result.data?.data?.text;
       if (typeof revised !== "string" || !revised.trim())
-        throw new Error("No revised text was returned.");
+        throw new Error(t("No revised text was returned."));
       if (
         !context.summary &&
         scope === "chapter" &&
@@ -145,7 +147,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
       if (token === generation.current)
         setError(
           axios.isAxiosError(err)
-            ? err.response?.data?.message || "AI editing failed. Please retry."
+            ? err.response?.data?.message || t("AI editing failed. Please retry.")
             : (err as Error).message,
         );
     } finally {
@@ -163,35 +165,32 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => (opened ? close() : open())}
         aria-expanded={opened}
-      >
-        AI Edit{expanded ? " selection" : ""}
+      >{t("AI Edit")}{expanded ? " selection" : ""}
       </button>
       {opened && (
         <section
           className="ws-ai-review"
-          aria-label="AI editing review"
+          aria-label={t("AI editing review")}
           onKeyDown={(e) => e.stopPropagation()}
         >
           <header>
-            <strong>
-              AI Edit ·{" "}
+            <strong>{t("AI Edit ·")}{" "}
               {context.summary
-                ? "Chapter summary"
+                ? t("Chapter summary")
                 : scope === "chapter"
-                  ? "Entire chapter → new draft"
+                  ? t("Entire chapter → new draft")
                   : scope === "selection"
-                    ? "Selected text"
-                    : "Current paragraph"}
+                    ? t("Selected text")
+                    : t("Current paragraph")}
             </strong>
-            <button onClick={close} aria-label="Close AI editing">
+            <button onClick={close} aria-label={t("Close AI editing")}>
               ×
             </button>
           </header>
           {revision === undefined && (
             <>
               {scope !== "selection" && (
-                <label>
-                  Text to edit{" "}
+                <label>{t("Text to edit")}{" "}
                   <select
                     disabled={busy}
                     value={scope}
@@ -200,17 +199,16 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                       capture(e.target.value);
                     }}
                   >
-                    <option value="paragraph">Current paragraph</option>
+                    <option value="paragraph">{t("Current paragraph")}</option>
                     <option value="chapter">
                       {context.summary
-                        ? "Entire summary"
-                        : "Entire chapter (creates a draft)"}
+                        ? t("Entire summary")
+                        : t("Entire chapter (creates a draft)")}
                     </option>
                   </select>
                 </label>
               )}
-              <label>
-                Action{" "}
+              <label>{t("Action")}{" "}
                 <select
                   disabled={busy}
                   value={action}
@@ -220,14 +218,13 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                 >
                   {Object.entries(actions).map(([key, name]) => (
                     <option key={key} value={key}>
-                      {name}
+                      {t(name)}
                     </option>
                   ))}
                 </select>
               </label>
               {action === "custom" && (
-                <label>
-                  Instruction{" "}
+                <label>{t("Instruction")}{" "}
                   <textarea
                     maxLength={2000}
                     disabled={busy}
@@ -237,9 +234,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                 </label>
               )}
               <details>
-                <summary>
-                  Original · {snapshot?.original.length || 0} characters
-                </summary>
+                <summary>{t("Original ·") + " "}{snapshot?.original.length || 0}{" " + t("characters")}</summary>
                 <p dir="auto">{snapshot?.original}</p>
               </details>
               {context.onDraft &&
@@ -251,9 +246,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                       type="checkbox"
                       checked={asDraft}
                       onChange={(e) => setAsDraft(e.target.checked)}
-                    />{" "}
-                    Save revision as a chapter draft
-                  </label>
+                    />{" "}{t("Save revision as a chapter draft")}</label>
                 )}
               <button
                 disabled={
@@ -264,7 +257,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                 }
                 onClick={() => void generate()}
               >
-                {busy ? "Editing…" : "Generate suggestion"}
+                {busy ? t("Editing…") : t("Generate suggestion")}
               </button>
             </>
           )}
@@ -272,7 +265,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
             <>
               <div className="ws-ai-comparison">
                 <div>
-                  <strong>Original</strong>
+                  <strong>{t("Original")}</strong>
                   <p dir="auto">
                     {changes
                       .filter((p) => p.type !== "add")
@@ -286,7 +279,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                   </p>
                 </div>
                 <div>
-                  <strong>Proposed revision</strong>
+                  <strong>{t("Proposed revision")}</strong>
                   <p dir="auto">
                     {changes
                       .filter((p) => p.type !== "remove")
@@ -296,7 +289,7 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                   </p>
                 </div>
               </div>
-              {revision === snapshot.original && <p>No changes needed.</p>}
+              {revision === snapshot.original && <p>{t("No changes needed.")}</p>}
               <button
                 disabled={!!stale || busy}
                 onClick={() => {
@@ -312,37 +305,30 @@ export function AiEdit({ context }: { context: AiEditingContext }) {
                 }}
               >
                 {asDraft || (!context.summary && scope === "chapter")
-                  ? "Create draft"
-                  : "Accept"}
+                  ? t("Create draft")
+                  : t("Accept")}
               </button>
-              <button onClick={close}>Reject</button>
+              <button onClick={close}>{t("Reject")}</button>
               <button
                 disabled={busy || !!stale}
                 onClick={() => void generate()}
-              >
-                Regenerate
-              </button>
+              >{t("Regenerate")}</button>
               {stale && (
                 <button
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(revision);
-                      setError("Revision copied. Paste it where you choose.");
+                      setError(t("Revision copied. Paste it where you choose."));
                     } catch {
-                      setError("Select and copy the proposed revision above.");
+                      setError(t("Select and copy the proposed revision above."));
                     }
                   }}
-                >
-                  Copy revision
-                </button>
+                >{t("Copy revision")}</button>
               )}
             </>
           )}
           {stale && (
-            <p role="alert">
-              The source document changed. Applying this suggestion is blocked.
-              Copy the revision or close and request a fresh edit.
-            </p>
+            <p role="alert">{t("The source document changed. Applying this suggestion is blocked. Copy the revision or close and request a fresh edit.")}</p>
           )}
           {error && <p role="alert">{error}</p>}
         </section>

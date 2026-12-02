@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "../../WritingStudio/studioLanguage";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiTrash2 } from "react-icons/fi";
@@ -27,6 +28,7 @@ export function AudiobookOfflineDialog({ audio, bookId, chapterTitle, script, ch
   onChapterProgress?: (percent: number | null) => void;
   onPlay: () => void; onChooseVoice: () => void; onClose: () => void;
 }) {
+  const t = useStudioTranslation();
   const api = desktopKokoro();
   const reason = audio.engine !== "kokoro" && audio.kokoroAvailability === "ready" ? "choose" : audio.kokoroAvailability;
   const usable = audio.engine === "kokoro" && audio.kokoroAvailability === "ready" && !!api && !!bookId;
@@ -112,20 +114,20 @@ export function AudiobookOfflineDialog({ audio, bookId, chapterTitle, script, ch
   const scriptReady = script.state === "ready";
   const estimate = (status: KokoroOffline | null, active: boolean) => {
     if (!status || status.state === "ready") return "";
-    if (!rate) return active ? "estimating time…" : "";
+    if (!rate) return active ? t("estimating time…") : "";
     return timeLeft((status.total - status.completed) / rate) + (active ? " left" : "");
   };
   const withEstimate = (text: string, eta: string) => eta ? text + " · " + eta : text;
-  const chapterStatus = withEstimate(ready ? "Ready offline" : running ? "Saving…" : chapter?.completed ? "Partly saved" : "Not saved yet", estimate(chapter, running));
+  const chapterStatus = withEstimate(ready ? t("Ready offline") : running ? t("Saving…") : chapter?.completed ? t("Partly saved") : t("Not saved yet"), estimate(chapter, running));
   const bookEta = estimate(book, bookRunning);
-  const bookStatus = bookReady ? "Whole book ready offline"
+  const bookStatus = bookReady ? t("Whole book ready offline")
     : bookRunning ? withEstimate("Saving chapter " + ((book?.section ?? 0) + 1) + "…", bookEta)
-      : book?.completed ? withEstimate("Partly saved", bookEta) : bookEta ? "Not saved yet · " + bookEta : "Saves every chapter in the background";
+      : book?.completed ? withEstimate(t("Partly saved"), bookEta) : bookEta ? t("Not saved yet · ") + bookEta : t("Saves every chapter in the background");
 
   if (!open) return null;
 
-  const dialog = <AudiobookDialog eyebrow="LOCAL VOICES" title="Save for offline" onClose={onClose}
-    description={usable ? `${chapterTitle} · read by ${voiceName}` : undefined}
+  const dialog = <AudiobookDialog eyebrow={t("LOCAL VOICES")} title={t("Save for offline")} onClose={onClose}
+    description={usable ? t("{0} · read by {1}", chapterTitle, voiceName) : undefined}
     footer={usable && !!savedAudio?.completed && <>
       {confirmRemove
         ? <p className="audiobook-offline-footer-text">Remove all saved audio for {voiceName} in this {chapterOnly ? "chapter" : "book"}?</p>
@@ -133,46 +135,46 @@ export function AudiobookOfflineDialog({ audio, bookId, chapterTitle, script, ch
       <div className="audiobook-offline-footer-actions">
         {confirmRemove
           ? <>
-            <button type="button" className="audiobook-link-button" disabled={busy} onClick={() => setConfirmRemove(false)}>Keep it</button>
-            <button type="button" className="audiobook-offline-remove" disabled={busy} onClick={() => void (chapterOnly ? act("chapter", "delete") : removeAll())}><FiTrash2 aria-hidden="true" />{busy ? "Removing…" : "Remove"}</button>
+            <button type="button" className="audiobook-link-button" disabled={busy} onClick={() => setConfirmRemove(false)}>{t("Keep it")}</button>
+            <button type="button" className="audiobook-offline-remove" disabled={busy} onClick={() => void (chapterOnly ? act("chapter", "delete") : removeAll())}><FiTrash2 aria-hidden="true" />{busy ? t("Removing…") : t("Remove")}</button>
           </>
-          : <button type="button" className="audiobook-offline-remove" disabled={busy} onClick={() => setConfirmRemove(true)}><FiTrash2 aria-hidden="true" />Remove saved audio</button>}
+          : <button type="button" className="audiobook-offline-remove" disabled={busy} onClick={() => setConfirmRemove(true)}><FiTrash2 aria-hidden="true" />{t("Remove saved audio")}</button>}
       </div>
     </>}>
     {!usable && <LocalVoicesNeeded reason={reason} onChooseVoice={onChooseVoice} />}
     {usable && <>
-      <p className="audiobook-voice-help audiobook-offline-intro">Listen without internet, with word highlighting. Keep Roza open while saving.</p>
+      <p className="audiobook-voice-help audiobook-offline-intro">{t("Listen without internet, with word highlighting. Keep Roza open while saving.")}</p>
       {script.state === "preparing" && <div className="audiobook-progress" role="status">
-        <div className="audiobook-progress-status"><span>Preparing the {chapterOnly ? "chapter’s" : "book’s"} text…</span><span>{script.done} / {script.total || "…"} sections</span></div>
+        <div className="audiobook-progress-status"><span>Preparing the {chapterOnly ? "chapter’s" : "book’s"} text…</span><span>{script.done} / {script.total || "…"}{" " + t("sections")}</span></div>
         <progress max={Math.max(script.total, 1)} value={script.done} />
       </div>}
       {script.state === "error" && <p className="audiobook-error" role="alert">The {chapterOnly ? "chapter" : "book"} could not be prepared: {script.error}</p>}
 
-      {chapter && <section className="audiobook-offline-row" aria-label="This chapter">
+      {chapter && <section className="audiobook-offline-row" aria-label={t("This chapter")}>
         <div className="audiobook-offline-row-main" role="status" aria-live="polite">
-          <div className="audiobook-progress-status"><strong>This chapter</strong><span>{chapter.completed} / {chapter.total} sentences{running && ` · ${chapterPercent}%`}</span></div>
-          <progress max={Math.max(chapter.total, 1)} value={chapter.completed} aria-label="Chapter save progress" />
+          <div className="audiobook-progress-status"><strong>{t("This chapter")}</strong><span>{chapter.completed} / {chapter.total}{" " + t("sentences")}{running && ` · ${chapterPercent}%`}</span></div>
+          <progress max={Math.max(chapter.total, 1)} value={chapter.completed} aria-label={t("Chapter save progress")} />
           <span className="audiobook-offline-row-status">{chapterStatus}</span>
         </div>
         {scriptReady && (ready
-          ? <button type="button" className="audiobook-voice-apply" onClick={() => { onPlay(); onClose(); }}>Play</button>
+          ? <button type="button" className="audiobook-voice-apply" onClick={() => { onPlay(); onClose(); }}>{t("Play")}</button>
           : running
-            ? <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("chapter", "stop")}>{busy ? "Stopping…" : "Stop"}</button>
+            ? <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("chapter", "stop")}>{busy ? t("Stopping…") : t("Stop")}</button>
             : <button type="button" className={chapter.completed ? "audiobook-voice-cancel" : "audiobook-voice-apply"} disabled={busy || bookRunning} onClick={() => void act("chapter", "start")}>
-              {busy ? "Starting…" : chapter.completed ? "Resume" : "Save chapter"}
+              {busy ? t("Starting…") : chapter.completed ? t("Resume") : t("Save chapter")}
             </button>)}
       </section>}
       {(error || chapter?.error) && <p className="audiobook-error" role="alert">{error || chapter?.error}</p>}
 
-      {book && <section className="audiobook-offline-row" aria-label="Whole book">
+      {book && <section className="audiobook-offline-row" aria-label={t("Whole book")}>
         <div className="audiobook-offline-row-main" role="status" aria-live="polite">
-          <div className="audiobook-progress-status"><strong>Whole book</strong><span>{book.chaptersReady} / {book.chapters} chapters · {bookPercent}%</span></div>
-          <progress max={Math.max(book.total, 1)} value={book.completed} aria-label="Book save progress" />
+          <div className="audiobook-progress-status"><strong>{t("Whole book")}</strong><span>{book.chaptersReady} / {book.chapters}{" " + t("chapters ·") + " "}{bookPercent}%</span></div>
+          <progress max={Math.max(book.total, 1)} value={book.completed} aria-label={t("Book save progress")} />
           <span className="audiobook-offline-row-status">{bookStatus}</span>
         </div>
         {bookRunning
-          ? <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("book", "stop")}>{busy ? "Stopping…" : "Stop"}</button>
-          : !bookReady && <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("book", "start")}>{busy ? "Starting…" : book.completed ? "Resume" : "Save book"}</button>}
+          ? <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("book", "stop")}>{busy ? t("Stopping…") : t("Stop")}</button>
+          : !bookReady && <button type="button" className="audiobook-voice-cancel" disabled={busy} onClick={() => void act("book", "start")}>{busy ? t("Starting…") : book.completed ? t("Resume") : t("Save book")}</button>}
       </section>}
       {book?.error && !bookRunning && <p className="audiobook-error" role="alert">{book.error}</p>}
     </>}

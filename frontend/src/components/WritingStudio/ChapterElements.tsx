@@ -1,3 +1,4 @@
+import { useStudioLanguageAttributes, useStudioTranslation } from "./studioLanguage";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ConfirmDialog } from "../Modals/ConfirmDialog";
@@ -28,6 +29,7 @@ export function ChapterElements({
   onEntity: (kind: StoryKind, id: string) => void;
   onChapter: (id: string) => void;
 }) {
+  const t = useStudioTranslation();
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState<Book[StoryKind][number] | null>(null);
   const [creationNote, setCreationNote] = useState("");
@@ -75,8 +77,8 @@ export function ChapterElements({
           <FiSearch aria-hidden="true" />
           <input
             type="search"
-            aria-label={`Search ${kind}`}
-            placeholder={`Search ${kind}…`}
+            aria-label={t("Search {0}", t(kind))}
+            placeholder={t("Search {0}…", t(kind))}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -95,10 +97,10 @@ export function ChapterElements({
           }}
           aria-haspopup="dialog"
         >
-          <FiPlus aria-hidden="true" /> Add new {singular}
+          <FiPlus aria-hidden="true" />{" " + t("Add new") + " "}{singular}
         </button>
         <button className="cp-link-existing" onClick={() => setLinking(true)}>
-          <FiLink aria-hidden="true" /> Link existing {singular}
+          <FiLink aria-hidden="true" />{" " + t("Link existing") + " "}{singular}
         </button>
       </header>
       {creating && (
@@ -126,7 +128,7 @@ export function ChapterElements({
           onChapter={onChapter}
         />
       )}
-      <div className="cp-element-list" aria-label={`Chapter ${kind}`}>
+      <div className="cp-element-list" aria-label={t("Chapter {0}", t(kind))}>
         {matches.map(entity => {
           const association = associations.find(a => a.entityId === entity.id)!;
           return (
@@ -150,23 +152,23 @@ export function ChapterElements({
                     <span className="cp-element-excerpt" dir="auto">
                       {association.note ||
                         plainText(entity.description) ||
-                        `Add ${singular} details…`}
+                        t("Add {0} details…", t(singular))}
                     </span>
                   }
                 </button>
                 <div className="cp-element-actions">
                   <button
                     className="cp-element-edit"
-                    aria-label={`Edit ${entity.name}`}
-                    title={`Edit ${singular}`}
+                    aria-label={t("Edit {0}", entity.name)}
+                    title={t("Edit {0}", t(singular))}
                     onClick={() => setDetails({ id: entity.id, editing: true })}
                   >
                     <FiEdit2 aria-hidden="true" size={16} />
                   </button>
                   <button
                     className="cp-element-delete"
-                    aria-label={`Remove ${entity.name} from chapter`}
-                    title="Remove from this chapter"
+                    aria-label={t("Remove {0} from chapter", entity.name)}
+                    title={t("Remove from this chapter")}
                     onClick={() =>
                       setRemoving({ id: entity.id, name: entity.name })
                     }
@@ -182,8 +184,8 @@ export function ChapterElements({
       {!matches.length && (
         <p className="cp-elements-empty">
           {search
-            ? `No ${kind} match “${search}”.`
-            : `No ${kind} linked yet. Add a new ${singular} or link one from your book.`}
+            ? t("No {0} match “{1}”.", t(kind), search)
+            : t("No {0} linked yet. Add a new {1} or link one from your book.", t(kind), t(singular))}
         </p>
       )}
       {details &&
@@ -239,9 +241,9 @@ export function ChapterElements({
       )}
       {removing && (
         <ConfirmDialog
-          title={`Remove ${singular} from chapter?`}
-          message={`Remove “${removing.name}” from this chapter? This only unlinks the ${singular}; it remains in your book and other chapters.`}
-          confirmLabel="Remove from chapter"
+          title={t("Remove {0} from chapter?", t(singular))}
+          message={t("Remove “{0}” from this chapter? This only unlinks the {1}; it remains in your book and other chapters.", removing.name, t(singular))}
+          confirmLabel={t("Remove from chapter")}
           onCancel={() => setRemoving(null)}
           onConfirm={() => {
             link(kind, removing.id, true);
@@ -268,6 +270,8 @@ function LinkEntitiesDialog({
   onClose: () => void;
   onCheck: (id: string, checked: boolean) => void;
 }) {
+  const t = useStudioTranslation();
+  const languageAttributes = useStudioLanguageAttributes();
   const dialog = useRef<HTMLDialogElement>(null);
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -288,8 +292,8 @@ function LinkEntitiesDialog({
   return createPortal(
     <dialog
       ref={dialog}
-      className="ws cp-link-dialog"
-      aria-label={`Link existing ${kind}`}
+      className="ws cp-link-dialog" {...languageAttributes}
+      aria-label={t("Link existing {0}", t(kind))}
       onCancel={e => {
         e.preventDefault();
         onClose();
@@ -300,16 +304,16 @@ function LinkEntitiesDialog({
       }}
     >
       <header>
-        <h2>Link existing {kind}</h2>
-        <button aria-label="Close entity picker" onClick={onClose}>
+        <h2>{t("Link existing") + " "}{kind}</h2>
+        <button aria-label={t("Close entity picker")} onClick={onClose}>
           ×
         </button>
       </header>
       <input
         type="search"
         autoFocus
-        aria-label={`Search book ${kind}`}
-        placeholder={`Search ${kind}…`}
+        aria-label={t("Search book {0}", t(kind))}
+        placeholder={t("Search {0}…", t(kind))}
         value={search}
         onChange={e => setSearch(e.target.value)}
       />
@@ -327,16 +331,14 @@ function LinkEntitiesDialog({
         {!matches.length && (
           <p className="ws-muted">
             {search
-              ? "No matching entries."
-              : `No ${kind} in this book yet. Create one from the chapter toolbar.`}
+              ? t("No matching entries.")
+              : t("No {0} in this book yet. Create one from the chapter toolbar.", t(kind))}
           </p>
         )}
       </fieldset>
       <footer>
-        <span>{linkedIds.length} linked to this chapter</span>
-        <button className="ws-primary" onClick={onClose}>
-          Done
-        </button>
+        <span>{linkedIds.length}{" " + t("linked to this chapter")}</span>
+        <button className="ws-primary" onClick={onClose}>{t("Done")}</button>
       </footer>
     </dialog>,
     document.body,
@@ -377,6 +379,8 @@ function EntityDetailsDialog({
   chapters: Chapter[];
   onChapter: (id: string) => void;
 }) {
+  const t = useStudioTranslation();
+  const languageAttributes = useStudioLanguageAttributes();
   const dialog = useRef<HTMLDialogElement>(null);
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState(entity.name);
@@ -403,8 +407,8 @@ function EntityDetailsDialog({
   return createPortal(
     <dialog
       ref={dialog}
-      className="ws cp-link-dialog cp-entity-dialog"
-      aria-label={onCreate ? `Create ${singular}` : editing ? `Edit ${singular}` : `${entity.name} details`}
+      className="ws cp-link-dialog cp-entity-dialog" {...languageAttributes}
+      aria-label={onCreate ? t("Create {0}", t(singular)) : editing ? t("Edit {0}", t(singular)) : `${entity.name} details`}
       onCancel={e => {
         e.preventDefault();
         onClose();
@@ -420,9 +424,9 @@ function EntityDetailsDialog({
         <div>
           <span className="ws-eyebrow">
             {onCreate
-              ? `CREATE ${singular.toUpperCase()}`
+              ? t("CREATE {0}", singular.toUpperCase())
               : editing
-                ? `EDIT ${singular.toUpperCase()}`
+                ? t("EDIT {0}", singular.toUpperCase())
                 : `${singular.toUpperCase()} DETAILS`}
           </span>
           {editing ? (
@@ -479,16 +483,14 @@ function EntityDetailsDialog({
             <h2 dir="auto">{entity.name}</h2>
           )}
         </div>
-        <button aria-label="Close entity details" onClick={onClose}>
+        <button aria-label={t("Close entity details")} onClick={onClose}>
           ×
         </button>
       </header>
       {editing ? (
         <fieldset disabled={disabled}>
           <p className="ws-muted">
-            {kind === "characters" ? "Biography" : "Description"} · shared
-            across the book
-          </p>
+            {kind === "characters" ? "Biography" : t("Description")}{" " + t("· shared across the book")}</p>
           <ManuscriptEditor
             key={entity.id}
             label={`${entity.name} description`}
@@ -497,11 +499,9 @@ function EntityDetailsDialog({
             onChange={description => onUpdate({ description })}
           />
           {kind !== "themes" && (
-            <label>
-              In this chapter
-              <textarea
+            <label>{t("In this chapter")}<textarea
                 dir="auto"
-                aria-label={`${entity.name} chapter contribution`}
+                aria-label={t("{0} chapter contribution", entity.name)}
                 value={note}
                 maxLength={50000}
                 onChange={e => onNote(e.target.value)}
@@ -511,7 +511,7 @@ function EntityDetailsDialog({
         </fieldset>
       ) : (
         <div className="cp-entity-reading">
-          <h3>{kind === "characters" ? "Biography" : "Description"}</h3>
+          <h3>{kind === "characters" ? "Biography" : t("Description")}</h3>
           {plainText(entity.description).trim() ? (
             <div
               className="ws-prose"
@@ -521,19 +521,19 @@ function EntityDetailsDialog({
               }}
             />
           ) : (
-            <p className="ws-muted">No description yet.</p>
+            <p className="ws-muted">{t("No description yet.")}</p>
           )}
           {kind !== "themes" && (
             <>
-              <h3>In this chapter</h3>
-              <p dir="auto">{note || "No chapter notes yet."}</p>
+              <h3>{t("In this chapter")}</h3>
+              <p dir="auto">{note || t("No chapter notes yet.")}</p>
             </>
           )}
         </div>
       )}
       {!!chapters.length && (
         <div className="cp-related">
-          <span className="ws-muted">Also in</span>
+          <span className="ws-muted">{t("Also in")}</span>
           {chapters.map(c => (
             <button key={c.id} dir="auto" onClick={() => onChapter(c.id)}>
               {c.name}
@@ -544,19 +544,17 @@ function EntityDetailsDialog({
       <footer>
         {onCreate ? (
           <>
-            <button onClick={onClose}>Cancel</button>
+            <button onClick={onClose}>{t("Cancel")}</button>
             <button
               className="ws-primary"
               disabled={disabled || !nameDraft.trim()}
               onClick={() => onCreate(nameDraft.trim())}
-            >
-              Save
-            </button>
+            >{t("Save")}</button>
           </>
         ) : (
           <>
-            <button onClick={onProfile}>Open profile</button>
-            <button className="ws-primary" onClick={onClose}>Done</button>
+            <button onClick={onProfile}>{t("Open profile")}</button>
+            <button className="ws-primary" onClick={onClose}>{t("Done")}</button>
           </>
         )}
       </footer>

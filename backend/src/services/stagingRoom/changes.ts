@@ -589,7 +589,7 @@ export class ApproveError extends Error {}
  */
 export async function approveChanges(
   conn: Connection,
-  project: { userId: string; bookName: string; liveBookId?: string },
+  project: { userId: string; bookName: string; language?: string; liveBookId?: string },
   chosen: StagedChange[],
   confirm: boolean,
   backup: (book: Raw) => Promise<unknown>,
@@ -614,7 +614,7 @@ export async function approveChanges(
 
   if (!book) {
     if (!Types.ObjectId.isValid(project.userId)) throw new ApproveError("The staged book has no valid owner.");
-    const created = new Book({ userId: new Types.ObjectId(project.userId), name: project.bookName, chapters: [], filterBy: "chapters" });
+    const created = new Book({ userId: new Types.ObjectId(project.userId), name: project.bookName, language: project.language === "he" ? "he" : "en", chapters: [], filterBy: "chapters" });
     await created.save();
     book = await coll.findOne({ _id: created._id });
     if (!book) throw new ApproveError("Could not create the book in Writing Studio.");

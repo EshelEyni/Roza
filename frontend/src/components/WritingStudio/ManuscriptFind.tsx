@@ -1,3 +1,4 @@
+import { useStudioTranslation } from "./studioLanguage";
 import { useEffect, useRef, useState } from "react";
 import { FiArrowDown, FiArrowUp, FiMove, FiX } from "react-icons/fi";
 import { Editor, Element, Node, Range } from "slate";
@@ -55,6 +56,7 @@ export function ManuscriptFind({
   onClose: () => void;
   focusRequest: number;
 }) {
+  const t = useStudioTranslation();
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const drag = useRef<{ pointer: number; x: number; y: number }>();
@@ -84,8 +86,7 @@ export function ManuscriptFind({
       className="ws-manuscript-find"
       data-ws-find
       role="search"
-      aria-label="Find in manuscript"
-      dir="ltr"
+      aria-label={t("Find in manuscript")}
       style={position ? { ...position, right: "auto" } : undefined}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
@@ -98,7 +99,7 @@ export function ManuscriptFind({
     >
       <span
         className="ws-manuscript-find-grip"
-        title="Drag to move search"
+        title={t("Drag to move search")}
         aria-hidden="true"
         onPointerDown={event => {
           if (event.button !== 0 || !panel.current) return;
@@ -124,8 +125,8 @@ export function ManuscriptFind({
         <input
           ref={input}
           type="text"
-          placeholder="Find"
-          aria-label="Find text"
+          placeholder={t("Find")}
+          aria-label={t("Find text")}
           value={query}
           onChange={event => onQuery(event.target.value)}
           onKeyDown={event => {
@@ -134,22 +135,22 @@ export function ManuscriptFind({
             onStep(event.shiftKey ? -1 : 1);
           }}
         />
-        <button type="button" title="Match Case" aria-label="Match Case" aria-pressed={options.matchCase}
+        <button type="button" title={t("Match Case")} aria-label={t("Match Case")} aria-pressed={options.matchCase}
           onClick={() => onOptions({ ...options, matchCase: !options.matchCase })}>
           Aa
         </button>
-        <button type="button" title="Match Whole Word" aria-label="Match Whole Word" aria-pressed={options.wholeWord}
+        <button type="button" title={t("Match Whole Word")} aria-label={t("Match Whole Word")} aria-pressed={options.wholeWord}
           className="ws-manuscript-find-word"
           onClick={() => onOptions({ ...options, wholeWord: !options.wholeWord })}>
           ab
         </button>
       </div>
       <span className="ws-manuscript-find-count" role="status">
-        {query && (count ? `${current + 1} of ${count}` : "No results")}
+        {query && (count ? t("{0} of {1}", current + 1, count) : t("No results"))}
       </span>
-      <button type="button" title="Previous match (Shift+Enter)" aria-label="Previous match" disabled={!count} onClick={() => onStep(-1)}><FiArrowUp /></button>
-      <button type="button" title="Next match (Enter)" aria-label="Next match" disabled={!count} onClick={() => onStep(1)}><FiArrowDown /></button>
-      <button type="button" title="Close find (Escape)" aria-label="Close find" onClick={onClose}><FiX /></button>
+      <button type="button" title={t("Previous match (Shift+Enter)")} aria-label={t("Previous match")} disabled={!count} onClick={() => onStep(-1)}><FiArrowUp /></button>
+      <button type="button" title={t("Next match (Enter)")} aria-label={t("Next match")} disabled={!count} onClick={() => onStep(1)}><FiArrowDown /></button>
+      <button type="button" title={t("Close find (Escape)")} aria-label={t("Close find")} onClick={onClose}><FiX /></button>
     </div>
   );
 }

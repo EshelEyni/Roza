@@ -50,6 +50,7 @@ export interface TaskBoard {
   lists: TaskList[];
 }
 export interface Book {
+  language?: BookLanguage;
   taskBoard?: TaskBoard;
   id: string;
   userId: string;
@@ -294,7 +295,7 @@ export interface SlateCustomText {
  */
 export type BookCollection = "chapters" | "characters" | "themes" | "plotlines" | "notes";
 export type BookFieldChanges = Partial<
-  Pick<Book, "name" | "filterBy" | "isReadMode" | "wordGoal" | "taskBoard">
+  Pick<Book, "name" | "language" | "filterBy" | "isReadMode" | "wordGoal" | "taskBoard">
 >;
 export type BookChange =
   /** Sets book-level fields. */
