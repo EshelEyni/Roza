@@ -74,7 +74,7 @@ export function DraftPane({
         <div className="ws-draft-heading">
           <div className="ws-draft-identity">
             {backup ? (
-              <strong className="ws-draft-title">{draftDisplayName(draft)}</strong>
+              <strong className="ws-draft-title">{draftDisplayName(draft, t("Main backup"))}</strong>
             ) : (
               <input
                 ref={titleRef}

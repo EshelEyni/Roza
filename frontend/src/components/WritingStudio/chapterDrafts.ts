@@ -14,8 +14,8 @@ export function isMainBackup(draft: ChapterDraft): boolean {
     /^Previous Main · (?=.*\p{N})/u.test(draft.name);
 }
 
-export function draftDisplayName(draft: ChapterDraft): string {
-  return isMainBackup(draft) ? "Main backup" : draft.name;
+export function draftDisplayName(draft: ChapterDraft, backupLabel = "Main backup"): string {
+  return isMainBackup(draft) ? backupLabel : draft.name;
 }
 
 export function matchingMainDraft(chapter: Chapter, drafts: ChapterDraft[]): ChapterDraft | undefined {

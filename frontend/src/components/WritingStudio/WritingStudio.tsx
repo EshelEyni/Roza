@@ -341,7 +341,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     if (!chapter || !activeDraft) return;
     const chapterId = chapter.id, id = activeDraft.id;
     const action = isMainBackup(activeDraft) ? t("Delete backup") : t("Delete draft");
-    if (await confirm({ title: `${action}?`, message: t("Permanently delete “{0}”? Main will be preserved.", draftDisplayName(activeDraft)), confirmLabel: action })) {
+    if (await confirm({ title: `${action}?`, message: t("Permanently delete “{0}”? Main will be preserved.", draftDisplayName(activeDraft, t("Main backup"))), confirmLabel: action })) {
       editChapter(c => ({
         ...c,
         mainSourceDraftId: c.mainSourceDraftId === id ? undefined : c.mainSourceDraftId,
@@ -672,8 +672,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           {chapter && (
             <ItemMenu>
               <summary className="ws-version" title={t("Chapter versions")}>
-                <span className="ws-version-label">{activeDraft ? draftDisplayName(activeDraft) : t("Main")}</span>
-                <small> · {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}</small>
+                <span className="ws-version-label">{activeDraft ? draftDisplayName(activeDraft, t("Main backup")) : t("Main")}</span>
+                <small> · {t(drafts.length === 1 ? "{0} draft" : "{0} drafts", drafts.length)}</small>
                 <FiChevronDown aria-hidden="true" />
               </summary>
               <div className="ws-version-menu">
@@ -687,7 +687,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     aria-current={d.id === activeDraft?.id || undefined}
                     onClick={() => openDraft(d.id)}
                   >
-                    <span className="ws-version-name" title={d.name}>{draftDisplayName(d)}</span>
+                    <span className="ws-version-name" title={d.name}>{draftDisplayName(d, t("Main backup"))}</span>
                     {(d.id === mainSourceDraft?.id || d.id === matchingDraft?.id) && (
                       <span className="ws-version-source">
                         {d.id === mainSourceDraft?.id ? t("Promoted to Main") : t("Matches Main")}
@@ -704,7 +704,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                 <button disabled={!!store.recovery} onClick={() => addDraft(true)}>{t("Create blank draft")}</button>
                 {mainBackups.length > 0 && (
                   <details className="ws-main-backups">
-                    <summary>{t("Main backups (")}{mainBackups.length})</summary>
+                    <summary>{t("Main backups ({0})", mainBackups.length)}</summary>
                     {mainBackups.map(backup => (
                       <button key={backup.id} aria-current={backup.id === activeDraft?.id || undefined}
                         onClick={() => openDraft(backup.id, chapterBible ? "bible" : "write")}>

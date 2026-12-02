@@ -8,6 +8,7 @@ require.extensions[".ts"] = (module, file) =>
     ts.transpileModule(fs.readFileSync(file, "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
+        esModuleInterop: true,
         target: ts.ScriptTarget.ES2022,
       },
     }).outputText,
@@ -283,4 +284,17 @@ test("sends book language changes and leaves older manuscripts untouched until s
   assert.deepEqual(diffBook(base, base), []);
   assert.deepEqual(diffBook(base, hebrew), [{ type: "book", set: { language: "he" } }]);
   assert.deepEqual(diffBook(hebrew, { ...hebrew, language: "en" }), [{ type: "book", set: { language: "en" } }]);
+});
+
+test("version menus use localized draft counts and keep author-supplied draft names", () => {
+  const { studioTranslator } = require("../frontend/src/components/WritingStudio/studioLanguage.ts");
+  const { draftDisplayName } = require("../frontend/src/components/WritingStudio/chapterDrafts.ts");
+  const en = studioTranslator("en");
+  const he = studioTranslator("he");
+
+  assert.equal(en("{0} drafts", 0), "0 drafts");
+  assert.equal(he("{0} drafts", 0), "0 טיוטות");
+  assert.equal(he("{0} draft", 1), "טיוטה אחת");
+  assert.equal(he("{0} drafts", 2), "2 טיוטות");
+  assert.equal(draftDisplayName({ name: "My first draft" }, he("Main backup")), "My first draft");
 });
