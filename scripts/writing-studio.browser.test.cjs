@@ -708,9 +708,12 @@ test(
       await goalInput.fill("82000");
       assert.equal(saveCount, savesBeforeGoal);
       await page.waitForFunction(() => document.querySelector('progress[aria-label="Manuscript goal"]').max === 82000);
+      await studioOptions.getByRole("button", { name: "Export chapter (.txt)", exact: true }).waitFor();
+      assert.equal(await studioOptions.getByRole("button", { name: "Export chapter (.fountain)", exact: true }).count(), 0);
+      assert.equal(await studioOptions.getByRole("button", { name: "Export chapter (.pdf)", exact: true }).count(), 0);
       const downloadEvent = page.waitForEvent("download");
       await page
-        .getByRole("button", { name: "Export manuscript (.html)", exact: true })
+        .getByRole("button", { name: "Export chapter (.html)", exact: true })
         .click();
       const file = await downloadEvent;
       assert.ok(file.suggestedFilename().endsWith(".html"));

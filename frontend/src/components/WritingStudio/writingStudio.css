@@ -993,6 +993,16 @@
   color: var(--ws-ink);
 }
 
+dialog.ws-pdf-progress {
+  width: min(360px, calc(100vw - 32px));
+}
+
+.ws-pdf-progress progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--ws-accent);
+}
+
 dialog.ws-options-dialog {
   width: min(480px, calc(100vw - 32px));
 }

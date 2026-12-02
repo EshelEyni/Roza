@@ -1,8 +1,8 @@
 import { jsPDF } from "jspdf";
 import { Node } from "slate";
-import { Book } from "../../../../shared/types/books";
+import { Book, Chapter } from "../../../../shared/types/books";
 import { downloadManuscriptBlob } from "./manuscript";
-export function createScreenplayPdf(book: Book) {
+export function createScreenplayPdf(book: Pick<Book, "chapters">) {
   const pdf = new jsPDF({ unit: "pt", format: "letter" });
   pdf.setFont("courier");
   pdf.setFontSize(12);
@@ -60,6 +60,8 @@ export function createScreenplayPdf(book: Book) {
   return pdf;
 }
 
-export function downloadScreenplayPdf(book: Book, container?: HTMLElement) {
-  downloadManuscriptBlob(book, "pdf", createScreenplayPdf(book).output("blob"), container);
+export function downloadChapterPdf(chapter: Chapter, container?: HTMLElement) {
+  const pdf = createScreenplayPdf({ chapters: [chapter] });
+  const name = chapter.name.trim() || "Chapter";
+  downloadManuscriptBlob({ name }, "pdf", pdf.output("blob"), container);
 }

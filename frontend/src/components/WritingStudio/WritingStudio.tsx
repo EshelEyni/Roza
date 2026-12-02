@@ -6,7 +6,7 @@ import { Chapter, ChapterAnnotation } from "../../../../shared/types/books";
 import { ChapterPlanning, type ChapterBibleTab } from "./ChapterPlanning";
 import { ChapterFormatDialog } from "./ChapterFormatDialog";
 import { proseBlocks, screenplayStart } from "./screenplay";
-import { downloadScreenplayPdf } from "./screenplayPdf";
+import { downloadChapterPdf } from "./screenplayPdf";
 import { ItemMenu } from "./ItemMenu";
 import { SaveStatus } from "./SaveStatus";
 import { CategorySelect } from "./CategorySelect";
@@ -40,6 +40,7 @@ import { getDefaultBookDataItem } from "../../services/bookUtilService";
 import { DraftStore, maxWordGoal } from "./draftStore";
 import {
   download,
+  downloadChapter,
   manuscriptWords,
   newId,
   plainText,
@@ -246,24 +247,39 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const goal = store.wordGoal;
   const [size, setSize] = useState(() => preference("roza:studio:font", "20"));
   const optionsDialog = useRef<HTMLDialogElement>(null);
+  const pdfDialog = useRef<HTMLDialogElement>(null);
+  const pdfDialogTitle = useId();
   const [exportError, setExportError] = useState("");
 
-  function exportFromOptions(format: "json" | "html" | "pdf" | "fountain") {
+  async function exportFromOptions(format: "json" | "html" | "txt" | "pdf" | "fountain") {
+    if (format !== "json" && !chapter) return;
+    if (format === "pdf" && chapter?.format !== "screenplay") return;
+    const progressDialog = format === "pdf" ? pdfDialog.current : null;
+    if (progressDialog?.open) return;
     setExportError("");
-    if (
-      (format === "pdf" || format === "fountain") &&
-      !book.chapters.some(chapter => !chapter.isArchived && chapter.format === "screenplay")
-    ) {
-      setExportError(t("This book has no screenplay chapters to export. Set a chapter’s format to Screenplay and try again."));
-      return;
-    }
-    const container = optionsDialog.current ?? undefined;
+    const container = progressDialog ?? optionsDialog.current ?? undefined;
     try {
-      if (format === "pdf") downloadScreenplayPdf(book, container);
-      else download(book, format, container);
+      if (progressDialog) {
+        progressDialog.showModal();
+        // Let the browser paint the dialog before PDF generation starts.
+        await new Promise<void>(resolve => {
+          const fallback = window.setTimeout(resolve, 100);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.clearTimeout(fallback);
+            resolve();
+          }));
+        });
+      }
+      if (format === "json") download(book, format, container);
+      else if (chapter) {
+        if (format !== "pdf") downloadChapter(chapter, format, container);
+        else downloadChapterPdf(chapter, container);
+      }
     } catch (error) {
       console.error(`Studio export failed (${format})`, error);
       setExportError(t("Could not export the .{0} file. Please try again.", format));
+    } finally {
+      progressDialog?.close();
     }
   }
   const optionsTitle = useId();
@@ -876,11 +892,17 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             />
           </label>
           <button type="button" onClick={() => exportFromOptions("json")}>{t("Download backup (.json)")}</button>
-          <button type="button" onClick={() => exportFromOptions("html")}>{t("Export manuscript (.html)")}</button>
-          <button type="button" onClick={() => exportFromOptions("pdf")}>{t("Export screenplay (.pdf)")}</button>
-          <button type="button" onClick={() => exportFromOptions("fountain")}>{t("Export screenplay (.fountain)")}</button>
+          {chapter && <>
+            <button type="button" onClick={() => exportFromOptions("html")}>{t("Export chapter (.html)")}</button>
+            {chapter.format === "screenplay" ? <>
+              <button type="button" onClick={() => exportFromOptions("pdf")}>{t("Export chapter (.pdf)")}</button>
+              <button type="button" onClick={() => exportFromOptions("fountain")}>{t("Export chapter (.fountain)")}</button>
+            </> : (
+              <button type="button" onClick={() => exportFromOptions("txt")}>{t("Export chapter (.txt)")}</button>
+            )}
+          </>}
           {exportError && <div className="ws-notice ws-error" role="alert">{exportError}</div>}
-          <p>{t("HTML preserves formatting and chapter order. Open it in your browser to print or save as PDF. Backups include planning notes.")}</p>
+          <p>{t("HTML keeps the chapter’s formatting and can be printed or saved as PDF from your browser. The book backup includes planning notes.")}</p>
           <p>{t("Shortcuts: Ctrl/Cmd+S save · Ctrl/Cmd+B/I/U formatting · Ctrl/Cmd+Z undo. Browser find remains available.")}</p>
           {([
             [t("Word highlight color"), "highlight", wordColorKey, wordColor, setWordColor],
@@ -900,6 +922,16 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             );
           })}
         </div>
+      </dialog>
+      <dialog
+        ref={pdfDialog}
+        className="app-confirm-dialog ws-pdf-progress"
+        aria-labelledby={pdfDialogTitle}
+        onCancel={event => event.preventDefault()}
+        onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}
+      >
+        <h2 id={pdfDialogTitle}>{t("PDF download started")}</h2>
+        <progress aria-label={t("Preparing your PDF")} />
       </dialog>
       <div className={`ws-layout ${preview && item && !overview && !tasks ? "ws-reading" : ""}`}>
         <button
