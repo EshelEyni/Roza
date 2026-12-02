@@ -51,6 +51,7 @@ export interface IBook extends Document {
   updatedAt: Date;
   isArchived: boolean;
   isReadMode: boolean;
+  bookLang?: "en" | "he";
   language?: "en" | "he";
   wordGoal?: number;
 }

@@ -220,6 +220,21 @@ test("preserves hidden archived story elements referenced by chapter plans", asy
   expect(write.mock.calls[0][1].$set.chapters[0].planning.characters[0].note).toBe("Keep recovery");
 });
 
+test("exposes the manuscript language in the API without storing a text index override", async () => {
+  const manuscript = new SchemaBook({ name: "Novel", userId: "111111111111111111111111", bookLang: "he" });
+  expect(manuscript.validateSync()).toBeUndefined();
+  expect(manuscript.toObject({ virtuals: false })).not.toHaveProperty("language");
+  expect(manuscript.toObject({ virtuals: false })).toHaveProperty("bookLang", "he");
+
+  (BookModel.findOne as jest.Mock).mockResolvedValueOnce(manuscript);
+  expect((await request(app).get("/" + id)).body.data.language).toBe("he");
+
+  const updated = await request(app).patch("/" + id).send({ language: "he" });
+  expect(updated.status).toBe(200);
+  expect(write.mock.lastCall[1].$set).toHaveProperty("bookLang", "he");
+  expect(write.mock.lastCall[1].$set).not.toHaveProperty("language");
+});
+
 test("the Studio save endpoint persists Hebrew and English and rejects invalid language", async () => {
   const save = BookModel.collection.updateOne as jest.Mock;
   read.mockResolvedValue({
@@ -236,7 +251,8 @@ test("the Studio save endpoint persists Hebrew and English and rejects invalid l
 
   for (const language of ["he", "en"]) {
     expect((await update(language)).status).toBe(200);
-    expect(save.mock.lastCall[1]).toContainEqual({ $set: { language: { $literal: language } } });
+    expect(save.mock.lastCall[1]).toContainEqual({ $set: { bookLang: { $literal: language } } });
+    expect(save.mock.lastCall[1].every((stage: { $set: object }) => !Object.prototype.hasOwnProperty.call(stage.$set, "language"))).toBe(true);
   }
   for (const language of ["fr", null, { value: "he" }]) {
     expect((await update(language)).status).toBe(400);

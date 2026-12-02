@@ -146,9 +146,10 @@ const saveBookChanges = asyncErrorCatcher(async (req: Request, res: Response, _n
         fail("Invalid book change.");
       if ("language" in set && set.language !== "en" && set.language !== "he")
         fail("Invalid book language.");
-      const doc = new BookModel({ userId: userObjectId, name: book.name, ...set });
+      const { language, ...fields } = set;
+      const doc = new BookModel({ userId: userObjectId, name: book.name, ...fields, bookLang: language });
       validate(doc);
-      const values = castFields(doc, keys);
+      const values = castFields(doc, keys.map(key => key === "language" ? "bookLang" : key));
       Object.assign(book, values);
       stages.push({ $set: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, lit(v)])) });
     } else if (change.type === "item") {

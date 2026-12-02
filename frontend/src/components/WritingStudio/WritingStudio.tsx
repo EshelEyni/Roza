@@ -1116,7 +1116,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             <div className="ws-empty">
               <span className="ws-eyebrow">{t("A PLACE FOR YOUR STORY")}</span>
               <h1>{t("Every book starts")}<br />{t("with a blank page.")}</h1>
-              <p>{t("Add your first") + " "}{labels.noun}{t(", and make it yours.")}</p>
+              <p>{t("Add your first") + " "}{labels.noun}{language === "he" && " "}{t(", and make it yours.")}</p>
               <button
                 className="ws-primary"
                 disabled={!!store.recovery}

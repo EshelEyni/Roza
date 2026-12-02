@@ -132,7 +132,8 @@ const addBook = asyncErrorCatcher(async (req: Request, res: Response, next: Next
   } catch (error) {
     throw new AppError((error as Error).message, 400);
   }
-  const book = await BookModel.create({ ...req.body, userId: loggedInUserId });
+  const { language, ...fields } = req.body;
+  const book = await BookModel.create({ ...fields, bookLang: language, userId: loggedInUserId });
 
   res.status(201).json({
     status: "success",
@@ -202,7 +203,7 @@ const updateBook = asyncErrorCatcher(async (req: Request, res: Response, next: N
         ...incoming,
         ...stored.filter(item => item.isArchived && !ids.has(String(item._id))),
       ];
-    } else changes[field] = req.body[field];
+    } else changes[field === "language" ? "bookLang" : field] = req.body[field];
   }
   try {
     validatePlanning({ ...current, ...changes }, id);

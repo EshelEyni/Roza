@@ -239,7 +239,7 @@ router.post("/projects", asyncErrorCatcher(async (req, res) => {
     version: 2,
     bookName: String(book.name ?? ""),
     userId: account,
-    language: book.language === "he" ? "he" : "en",
+    language: book.bookLang === "he" ? "he" : "en",
     liveBookId: bookId,
     live: liveCopyOf(book),
     changes: [],
