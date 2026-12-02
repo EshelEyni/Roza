@@ -13,6 +13,13 @@ type ProviderOutput = {
   content?: { type: string; text?: string; refusal?: string }[];
 };
 type ProviderError = { code?: string; type?: string };
+export type ReaderAiUsage = { input_tokens?: number; output_tokens?: number };
+/** Spending guard for non-admins. reserve() throws when the budget is used up. */
+export type ReaderAiBudget = {
+  reserve(maxInputTokens: number, maxOutputTokens: number): Promise<number>;
+  settle(reserved: number, usage?: ReaderAiUsage): Promise<void>;
+};
+export type ReaderAiLimits = { maxRounds?: number; budget?: ReaderAiBudget };
 
 function providerError(status: number, error?: ProviderError): AppError {
   const code = error?.code;
@@ -74,7 +81,9 @@ async function askReaderAi(
   purpose: "answer" | "summary" | "edit" = "answer",
   editOutputTokens = 4000,
   bookTools?: ReaderAiTools,
+  limits: ReaderAiLimits = {},
 ): Promise<string> {
+  const { maxRounds = 12, budget } = limits;
   if (!readerAiModels.includes(selectedModel))
     throw new AppError("Choose a supported AI model.", 400);
   const model = selectedModel === "default"
@@ -102,7 +111,7 @@ async function askReaderAi(
   let toolCalls = 0;
   let finalize = false;
   try {
-    for (let round = 0; round <= 12; round++) {
+    for (let round = 0; round <= maxRounds; round++) {
       if (controller.signal.aborted) throw new AppError("Book analysis timed out. Ask a more focused question or continue in another message.", 504);
       const requestBody = {
         model, instructions, input: transcript,
@@ -111,25 +120,38 @@ async function askReaderAi(
         ...(activeTools ? { tools: activeTools.definitions, parallel_tool_calls: false, tool_choice: finalize ? "none" : "auto" } : {}),
         store: false,
       };
-      if (Buffer.byteLength(JSON.stringify(requestBody), "utf8") > readerAiConfig.maxRequestBytes)
+      const body = JSON.stringify(requestBody);
+      const bodyBytes = Buffer.byteLength(body, "utf8");
+      if (bodyBytes > readerAiConfig.maxRequestBytes)
         throw new AppError("Book analysis reached the context budget. Ask about fewer chapters or continue in a new conversation.", 400);
+      // A token is never shorter than one byte, so the byte count is a safe upper bound.
+      const reserved = await budget?.reserve(bodyBytes, requestBody.max_output_tokens);
+      const settle = (usage?: ReaderAiUsage) =>
+        budget && reserved !== undefined ? budget.settle(reserved, usage) : Promise.resolve();
       const response = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify(requestBody),
+        body,
       });
       let data: {
         status?: string;
         error?: ProviderError;
         incomplete_details?: { reason?: string };
         output?: ProviderOutput[];
+        usage?: ReaderAiUsage;
       };
       try {
         data = await response.json();
         if (!data || typeof data !== "object") throw new Error("Invalid provider response");
-      } catch {
-        if (!response.ok) throw providerError(response.status);
+        // OpenAI does not bill rejected requests.
+        await settle(data.usage ?? (response.ok ? undefined : { input_tokens: 0, output_tokens: 0 }));
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        if (!response.ok) {
+          await settle({ input_tokens: 0, output_tokens: 0 });
+          throw providerError(response.status);
+        }
         throw new AppError("OpenAI returned an unreadable response. Retry this question.", 502);
       }
       if (!response.ok || data.error) throw providerError(response.status, data.error);
@@ -153,7 +175,7 @@ async function askReaderAi(
         throw new AppError("OpenAI did not complete the response. Retry this question.", 502);
       const calls = (data.output || []).filter(item => item.type === "function_call");
       if (calls.length) {
-        if (!activeTools || finalize || calls.length > 12 || toolCalls + calls.length > 12)
+        if (!activeTools || finalize || calls.length > maxRounds || toolCalls + calls.length > maxRounds)
           throw new AppError("Book analysis reached its tool-call limit. Ask a more focused question.", 502);
         // Stateless Responses calls require ALL output items, including reasoning, in the continuation.
         transcript.push(...(data.output || []));
@@ -176,7 +198,7 @@ async function askReaderAi(
           transcript.push({ type: "function_call_output", call_id: call.call_id, output });
           toolCalls++;
         }
-        if (toolCalls >= 12 || round >= 11) finalize = true;
+        if (toolCalls >= maxRounds || round >= maxRounds - 1) finalize = true;
         continue;
       }
       if (purpose === "edit" && (data.output || []).some(item => item.content?.some(part => part.type === "refusal")))

@@ -171,6 +171,7 @@ test("explicit pending word translation does not record a lookup", async () => {
   expect(lookupReaderWordWithTranslation).toHaveBeenCalledWith(
     "Unfamiliar",
     "auto",
+    expect.any(Function),
   );
   expect(ReaderLookupModel.updateOne).not.toHaveBeenCalled();
   expect(ReaderVocabularyModel.updateOne).not.toHaveBeenCalled();

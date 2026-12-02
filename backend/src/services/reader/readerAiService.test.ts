@@ -1,4 +1,5 @@
 import { askReaderAi } from "./readerAiService";
+import { AppError } from "../error/errorService";
 
 describe("Reader AI provider", () => {
   const originalFetch = global.fetch;
@@ -197,6 +198,27 @@ describe("Bounded book tool orchestration", () => {
     expect(execute).toHaveBeenCalledTimes(12);
     expect(global.fetch).toHaveBeenCalledTimes(13);
     expect(JSON.parse((global.fetch as jest.Mock).mock.calls[12][1].body).tool_choice).toBe("none");
+  });
+  it("stops after a smaller round limit for non-admins", async () => {
+    (global.fetch as jest.Mock).mockImplementation(async (_url: string, init: { body: string }) =>
+      response(JSON.parse(init.body).tool_choice === "none" ? answer : call()));
+    const execute = jest.fn(() => ({ text: "short" }));
+    await askReaderAi("", [], "default", "answer", 4000, { definitions, execute }, { maxRounds: 4 });
+    expect(execute).toHaveBeenCalledTimes(4);
+    expect(global.fetch).toHaveBeenCalledTimes(5);
+  });
+  it("reserves each call's budget first and settles it with the real usage", async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce(response({ ...answer, usage: { input_tokens: 12, output_tokens: 3 } }));
+    const budget = { reserve: jest.fn(async () => 777), settle: jest.fn(async () => undefined) };
+    await askReaderAi("", [], "default", "answer", 4000, undefined, { budget });
+    const body = (global.fetch as jest.Mock).mock.calls[0][1].body as string;
+    expect(budget.reserve).toHaveBeenCalledWith(Buffer.byteLength(body, "utf8"), 4000);
+    expect(budget.settle).toHaveBeenCalledWith(777, { input_tokens: 12, output_tokens: 3 });
+  });
+  it("does not call OpenAI when the budget is used up", async () => {
+    const budget = { reserve: jest.fn(async () => { throw new AppError("budget used", 429); }), settle: jest.fn() };
+    await expect(askReaderAi("", [], "default", "answer", 4000, undefined, { budget })).rejects.toThrow("budget used");
+    expect(global.fetch).not.toHaveBeenCalled();
   });
   it("substitutes a budget error for oversized tool output and requests a final answer", async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce(response(call())).mockResolvedValueOnce(response(answer));

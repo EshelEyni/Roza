@@ -4,7 +4,7 @@ import { getLoggedInUserIdFromReq } from "../../services/ALSService";
 import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
 import { askReaderAi } from "../../services/reader/readerAiService";
 import { getReaderAiSettings } from "../../services/reader/readerAiSettingsService";
-import { hasUnlimitedAi } from "../../middlewares/aiQuota/aiQuotaMiddleware";
+import { aiSpendBudget, hasUnlimitedAi, PUBLIC_AI_MODEL } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 
 export const editingActions = {
   grammar:
@@ -61,13 +61,15 @@ export const editChapterText = asyncErrorCatcher(
       throw new AppError("Chapter not found", 404);
     const { text, instructions } = editingRequest(req.body);
     const settings = await getReaderAiSettings(userId);
-    if (!hasUnlimitedAi(res)) settings.model = "default";
+    if (!hasUnlimitedAi(res)) settings.model = PUBLIC_AI_MODEL;
     const revision = await askReaderAi(
       instructions,
       [{ role: "user", content: text }],
       settings.model,
       "edit",
       Math.ceil(Buffer.byteLength(text, "utf8") / 2) + 1000,
+      undefined,
+      { budget: aiSpendBudget(req, res) },
     );
     res.setHeader("Cache-Control", "no-store");
     res.json({ status: "success", data: { text: revision } });

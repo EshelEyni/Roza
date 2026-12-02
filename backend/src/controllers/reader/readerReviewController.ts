@@ -1,4 +1,5 @@
 import { lookupReaderWordWithTranslation } from "../../services/reader/readerDictionaryService";
+import { translationCharge } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { ReaderFlagModel } from "../../models/reader/readerFlagModel";
@@ -164,7 +165,7 @@ export const translateFlag = asyncErrorCatcher(
       $or: [{ headword: normalized }, { observedForms: normalized }],
     });
     const entry =
-      saved?.entry || (await lookupReaderWordWithTranslation(word, "auto"));
+      saved?.entry || (await lookupReaderWordWithTranslation(word, "auto", translationCharge(req, res)));
     res.json({ status: "success", data: entry });
   },
 );

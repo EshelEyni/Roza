@@ -73,7 +73,7 @@ test("sentence translation uses the existing provider without creating vocabular
   (translateReaderWord as jest.Mock).mockResolvedValue({ ...entry, word: "A complete sentence." });
   const response = await lookup({ passage: true, provider: "google", word: "A complete sentence." });
   expect(response.status).toBe(200);
-  expect(translateReaderWord).toHaveBeenCalledWith("A complete sentence.", true);
+  expect(translateReaderWord).toHaveBeenCalledWith("A complete sentence.", true, expect.any(Function));
   expect(ReaderLookupModel.updateOne).not.toHaveBeenCalled();
   expect(ReaderVocabularyModel.updateOne).not.toHaveBeenCalled();
 });
@@ -85,6 +85,11 @@ test("sentence requests enforce explicit provider, content and size limits", asy
     { passage: true, provider: "google", word: "a".repeat(20001) },
     { word: "Two words" },
   ]) expect((await lookup(body)).status).toBe(400);
+  expect(translateReaderWord).not.toHaveBeenCalled();
+});
+test("non-admins can translate at most 2,000 characters at once", async () => {
+  const response = await lookup({ passage: true, provider: "google", word: "a".repeat(2001) });
+  expect(response.status).toBe(400);
   expect(translateReaderWord).not.toHaveBeenCalled();
 });
 test("a stalled vocabulary write cannot hold the translation indefinitely", async () => {

@@ -80,7 +80,12 @@ async function requestTranslation(
 }
 
 /** Word lookups keep their validation; explicit passage requests retain original text. */
-export async function translateReaderWord(word: string, passage = false): Promise<ReaderDictionaryEntry | null> {
+/** `charge` runs only before a real Google call, so cached words stay free. */
+export async function translateReaderWord(
+  word: string,
+  passage = false,
+  charge?: (chars: number) => Promise<void>,
+): Promise<ReaderDictionaryEntry | null> {
   const apiKey = process.env.GOOGLE_TRANSLATE_API_KEY?.trim();
   if (passage && !apiKey) throw new AppError("Google Translate is not configured.", 503);
   if (!apiKey || (passage ? !word.trim() || word.length > 20000 : !/^[a-z]+(?:['-][a-z]+)*$/.test(word) || word.length > 80)) return null;
@@ -96,6 +101,12 @@ export async function translateReaderWord(word: string, passage = false): Promis
   if (existing) return existing;
   if (pending.size >= MAX_PENDING_REQUESTS)
     throw new AppError("Translation is busy. Try again shortly.", 503);
+  if (charge) {
+    await charge(word.length);
+    // Another request may have started the same translation while we were charging.
+    const started = pending.get(key);
+    if (started) return started;
+  }
 
   const task = requestTranslation(word, apiKey).then(entry => {
     cache.set(key, {

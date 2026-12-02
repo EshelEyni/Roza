@@ -54,7 +54,8 @@ test("sends only requested passage and concise editing instructions with saved m
   expect(prompt).toContain("smallest necessary changes");
   expect(prompt).toContain("Hebrew or English");
   expect(input).toEqual([{ role: "user", content: "She are here." }]);
-  expect(selectedModel).toBe("default");
+  // Non-admins always get the cheap public model.
+  expect(selectedModel).toBe("gpt-4.1-mini");
   expect(purpose).toBe("edit");
   expect(limit).toBeLessThan(1100);
   expect((BookModel.findOne as jest.Mock).mock.calls[0][0]).toEqual({

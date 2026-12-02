@@ -7,7 +7,7 @@ import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
 import rateLimit from "express-rate-limit";
-import { hasUnlimitedAi } from "../../middlewares/aiQuota/aiQuotaMiddleware";
+import { aiSpendBudget, hasUnlimitedAi, PUBLIC_AI_MAX_ROUNDS, PUBLIC_AI_MODEL } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 import { ReaderBookModel } from "../../models/reader/readerBookModel";
 import { ReaderConversationModel } from "../../models/reader/readerConversationModel";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
@@ -150,7 +150,9 @@ const sendMessage = asyncErrorCatcher(async (req: Request, res: Response) => {
   if (Buffer.byteLength(JSON.stringify(conversation.turns), "utf8") > readerAiConfig.maxSavedConversationBytes)
     throw new AppError("This saved conversation is too large. Start a new conversation; the original remains saved.", 400);
   const settings = await getReaderAiSettings(getLoggedInUserIdFromReq());
-  if (!hasUnlimitedAi(res)) settings.model = "default";
+  const unlimited = hasUnlimitedAi(res);
+  if (!unlimited) settings.model = PUBLIC_AI_MODEL;
+  const aiLimits = unlimited ? {} : { maxRounds: PUBLIC_AI_MAX_ROUNDS, budget: aiSpendBudget(req, res) };
   const context = await contextFor(book.fileId);
   // Only direct, unambiguous opt-in phrases change the saved preference; the checkbox also allows opting in/out.
   const allow = existing ? existing.spoilersAllowed :
@@ -234,7 +236,7 @@ const sendMessage = asyncErrorCatcher(async (req: Request, res: Response) => {
     const { eligible } = eligibleReaderTurns(conversation.turns, requestId, currentCfi,
       allow, (earlier, current) => context.isAtOrBefore(earlier, current));
     const memory = await updateReaderSummary(eligible, conversation.memorySummary, allow, effectiveModel,
-      (instructions, input) => askReaderAi(instructions, input, settings.model, "summary"));
+      (instructions, input) => askReaderAi(instructions, input, settings.model, "summary", undefined, undefined, aiLimits));
     if (memory.updated) {
       // Save before answering: a later answer failure/retry can reuse this paid summary.
       // Renew the lease so the summary and answer never share one short deadline.
@@ -344,7 +346,7 @@ const sendMessage = asyncErrorCatcher(async (req: Request, res: Response) => {
       },
     ];
     const bookAccess = createReaderBookTools(context, currentCfi, allow);
-    const answer = await askReaderAi(instructionsText, input, settings.model, "answer", 4000, bookAccess.tools);
+    const answer = await askReaderAi(instructionsText, input, settings.model, "answer", 4000, bookAccess.tools, aiLimits);
     const saved = await ReaderConversationModel.findOneAndUpdate(
       { ...filter, lockToken: token },
       {

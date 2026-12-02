@@ -1,4 +1,5 @@
 import { translateReaderWord } from "../../services/reader/googleTranslateService";
+import { hasUnlimitedAi, translationCharge, translationLimits } from "../../middlewares/aiQuota/aiQuotaMiddleware";
 import { Request, Response } from "express";
 import { createHash } from "crypto";
 import mongoose from "mongoose";
@@ -43,12 +44,16 @@ export const lookupReaderDictionary = asyncErrorCatcher(async (req: Request, res
   ) {
     throw new AppError("Book not found.", 404);
   }
+  const charge = translationCharge(req, res);
   if (passage) {
-    const entry = await translateReaderWord(word, true);
+    const maxChars = translationLimits().maxPassageChars;
+    if (!hasUnlimitedAi(res) && word.length > maxChars)
+      throw new AppError(`Select up to ${maxChars.toLocaleString("en-US")} characters to translate.`, 400);
+    const entry = await translateReaderWord(word, true, charge);
     res.json({ status: "success", data: { entry } });
     return;
   }
-  const entry = await lookupReaderWordWithTranslation(word, provider);
+  const entry = await lookupReaderWordWithTranslation(word, provider, charge);
   if (!entry) {
     res.json({ status: "success", data: { entry: null } });
     return;

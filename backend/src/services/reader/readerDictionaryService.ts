@@ -70,15 +70,16 @@ export function lookupReaderWord(input: string): ReaderDictionaryEntry | null {
 export async function lookupReaderWordWithTranslation(
   input: string,
   provider: ReaderLookupProvider = "auto",
+  charge?: (chars: number) => Promise<void>,
 ): Promise<ReaderDictionaryEntry | null> {
   let local: ReaderDictionaryEntry | null = null;
   try { local = lookupReaderWord(input); } catch (error) {
     if (provider === "auto") throw error;
   }
-  if (provider === "auto") return local || translateReaderWord(normalizeReaderWord(input));
+  if (provider === "auto") return local || translateReaderWord(normalizeReaderWord(input), false, charge);
   if (!process.env.GOOGLE_TRANSLATE_API_KEY?.trim())
     throw new AppError("Google Translate is not configured on the server.", 503);
-  const translated = await translateReaderWord(normalizeReaderWord(input));
+  const translated = await translateReaderWord(normalizeReaderWord(input), false, charge);
   // A second provider must not split an inflected word into a separate vocabulary entry.
   return translated && local ? { ...translated, headword: local.headword } : translated;
 }
