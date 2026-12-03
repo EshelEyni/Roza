@@ -11,6 +11,7 @@ import { ReaderLookupModel, ReaderVocabularyModel } from "../../models/reader/re
 import { ReaderAiSettingsModel } from "../../models/reader/readerAiSettingsModel";
 import { ReaderKeyboardSettingsModel } from "../../models/reader/readerKeyboardSettingsModel";
 import { ReaderProgressSettingsModel } from "../../models/reader/readerProgressSettingsModel";
+import { DemoVisitModel } from "../../models/demo/demoVisitModel";
 import { logger } from "../logger/loggerService";
 import { uploadedFileIds } from "../reader/readerUploadLimitService";
 import { addStarterBooks } from "../reader/readerStarterLibraryService";
@@ -103,6 +104,9 @@ export async function createDemoUser() {
     await deleteDemoUser(user._id as Types.ObjectId);
     throw error;
   }
+  // The history must never block a visitor from starting the demo.
+  await DemoVisitModel.create({ username: user.username })
+    .catch(error => logger.error("Could not record the demo visit:", error));
   return user;
 }
 

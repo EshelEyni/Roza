@@ -11,6 +11,7 @@ import { ReaderBookModel } from "../../models/reader/readerBookModel";
 import { ReaderAnnotationModel } from "../../models/reader/readerAnnotationModel";
 import { createDemoUser, purgeExpiredDemoUsers, remapIds } from "./demoService";
 import { limitReaderUploads } from "../reader/readerUploadLimitService";
+import { DemoVisitModel } from "../../models/demo/demoVisitModel";
 
 describe("remapIds", () => {
   it("replaces mapped ObjectIds in nested objects and arrays and keeps the rest", () => {
@@ -119,5 +120,16 @@ describe("demo guests", () => {
     expect(await UserModel.collection.countDocuments({ roles: "demo", demoExpiresAt: { $lt: new Date() } })).toBe(0);
     expect(await BookModel.collection.countDocuments({ name: "Demo novel" })).toBe(1);
     expect(await ReaderAnnotationModel.collection.countDocuments({ bookId: readerBookId })).toBe(1);
+  });
+
+  it("keeps a visit record after the guest is deleted", async () => {
+    const guest = await createDemoUser();
+    const guestId = guest._id as Types.ObjectId;
+    await UserModel.collection.updateOne({ _id: guestId }, { $set: { demoExpiresAt: new Date(0) } });
+    await purgeExpiredDemoUsers();
+    expect(await UserModel.collection.countDocuments({ _id: guestId })).toBe(0);
+    const visit = await DemoVisitModel.findOne({ username: guest.username }).lean();
+    expect(visit?.startedAt).toBeInstanceOf(Date);
+    await DemoVisitModel.deleteMany({ username: /^guest-/ });
   });
 });
