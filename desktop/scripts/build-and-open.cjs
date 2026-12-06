@@ -3,12 +3,18 @@
 //    electron-builder fail with EBUSY). "Roza Publish.exe" is not touched.
 // 2. Runs `npm run dist:win` on Windows, `npm run dist:mac` on a Mac.
 // 3. Opens the built app when the build succeeds.
+// With --install it installs the build instead of opening the unpacked copy:
+// on Windows it runs the NSIS installer (which replaces the installed app the
+// taskbar pin points at and starts it); on a Mac it copies Roza.app into
+// /Applications and opens it from there.
 const { execFileSync, spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const desktop = path.resolve(__dirname, "..");
 const isMac = process.platform === "darwin";
+const install = process.argv.includes("--install");
+const { version } = require(path.join(desktop, "package.json"));
 
 const windows = {
   buildScript: "dist:win",
@@ -28,6 +34,18 @@ const windows = {
   open(appPath) {
     spawn(appPath, [], { cwd: path.dirname(appPath), detached: true, stdio: "ignore" }).unref();
   },
+  install() {
+    // Name comes from artifactName in electron-builder.yml.
+    const installer = path.join(desktop, "dist", `Roza-Setup-${version}-x64.exe`);
+    if (!fs.existsSync(installer)) {
+      console.error(`Installer not found: ${installer}`);
+      process.exit(1);
+    }
+    console.log(`Running ${installer}`);
+    // One-click installer: replaces the installed copy and launches it.
+    const result = spawnSync(installer, [], { stdio: "inherit" });
+    if (result.status !== 0) process.exit(result.status ?? 1);
+  },
 };
 
 const mac = {
@@ -42,6 +60,14 @@ const mac = {
   },
   open(appPath) {
     spawnSync("open", [appPath], { stdio: "inherit" });
+  },
+  install() {
+    const target = "/Applications/Roza.app";
+    console.log(`Installing to ${target}`);
+    fs.rmSync(target, { recursive: true, force: true });
+    const copy = spawnSync("ditto", [mac.appPath, target], { stdio: "inherit" });
+    if (copy.status !== 0) process.exit(copy.status ?? 1);
+    spawnSync("open", [target], { stdio: "inherit" });
   },
 };
 
@@ -90,5 +116,9 @@ if (!fs.existsSync(platform.appPath)) {
   console.error(`Build finished but ${platform.appPath} was not found.`);
   process.exit(1);
 }
-console.log(`Opening ${platform.appPath}`);
-platform.open(platform.appPath);
+if (install) {
+  platform.install();
+} else {
+  console.log(`Opening ${platform.appPath}`);
+  platform.open(platform.appPath);
+}
