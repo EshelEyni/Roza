@@ -2,6 +2,7 @@ import { readerCaretRange } from "./readerCaretRange";
 import type { Contents } from "epubjs";
 import { readerSelectionEdge } from "./readerSelectionEdge";
 import { bindReaderTouch } from "./readerTouch";
+import { isAppHeaderShortcut } from "./appHeaderShortcut";
 import type { EpubRuntime } from "../hooks/reader/useEpubRuntime";
 import type { ReaderSelection } from "../hooks/reader/useReaderSelection";
 export function bindReaderContents(
@@ -32,6 +33,14 @@ export function bindReaderContents(
     }
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    if (isAppHeaderShortcut(event)) {
+      // The book's frame keeps its keys, so pass the header shortcut to the app.
+      event.preventDefault();
+      document.dispatchEvent(new KeyboardEvent("keydown", {
+        code: event.code, key: event.key, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, metaKey: event.metaKey,
+      }));
+      return;
+    }
     const wasExtending = selection.isExtending?.();
     selection.onSelectionKey?.(event, dragging || !!contents.document.getSelection()?.toString().trim());
     resetLocalDrag(wasExtending);

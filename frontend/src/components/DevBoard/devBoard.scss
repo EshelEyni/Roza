@@ -4,7 +4,7 @@
   --green: var(--roza-brand);
   font-family: var(--roza-font-ui);
   .alert { color: var(--roza-danger); }
-  & { display: grid; grid-template-columns: 242px minmax(0, 1fr); width: 100%; min-height: calc(100dvh - 76px); }
+  & { display: grid; grid-template-columns: 242px minmax(0, 1fr); width: 100%; min-height: calc(100dvh - var(--app-header-height)); }
   aside { background: var(--roza-surface); border-inline-end: 1px solid var(--line); padding: 29px 17px; }
   nav button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; text-align: start; background: transparent; border-color: transparent; font-size: 14px; margin-bottom: 4px; }
   nav button:hover { background: var(--roza-hover); }

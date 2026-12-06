@@ -177,7 +177,7 @@ function App() {
           : `flex min-h-screen flex-col items-center bg-[var(--roza-bg)] text-[color:var(--roza-ink)] ${isWritingArea ? "" : "overflow-y-scroll"}`
       }
     >
-      {!isReaderOpen && !isStudioOpen && <AppHeader />}
+      <AppHeader screen={isStudioOpen ? "studio" : isReaderOpen ? "reader" : undefined} />
       <DemoBanner />
       <Suspense fallback={<Loader isPageLoader={true} />}>
         <Routes>

@@ -233,7 +233,7 @@
   margin: 16px 8px 0;
 }
 .reader-shell {
-  height: 100dvh;
+  height: calc(100dvh - var(--app-chrome-height, 0px));
   min-height: 450px;
   width: 100%;
   display: flex;
@@ -243,6 +243,10 @@
 }
 .reader-shell:fullscreen {
   height: 100dvh;
+}
+// Fullscreen shows only the reader, so nothing sits above it.
+.reader-shell:fullscreen:has(.reader-sentence-mode) {
+  inset: 0;
 }
 .reader-theme-light {
   background: #fffefa;
@@ -413,6 +417,14 @@
   font-size: 13px;
   margin-bottom: 25px;
 }
+.reader-header-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 25px;
+  font-size: 13px;
+}
+.reader-settings .reader-header-setting > label { margin-bottom: 0; }
 .reader-settings label span {
   opacity: 0.65;
   font-size: 11px;
@@ -1307,7 +1319,7 @@
   }
   .reader-shell {
     min-height: 0;
-    height: 100dvh;
+    height: calc(100dvh - var(--app-chrome-height, 0px));
     // Keep the text clear of the persistent reader toolbar and footer.
     padding-top: 82px;
     padding-bottom: calc(65px + env(safe-area-inset-bottom));
@@ -2323,8 +2335,8 @@
 html:has(.reader-sentence-mode), body:has(.reader-sentence-mode) { height: 100%; overflow: hidden; }
 /* Covers Page Mode while a saved Sentence or Audiobook Mode is restored; same background as both modes.
    Above the toolbar and its popovers, below the Audiobook view (300). */
-.reader-mode-restoring { position: fixed; inset: 0; z-index: 290; display: flex; align-items: center; justify-content: center; background: #F5F0E6; color: #947f6e; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; }
-.reader-shell:has(.reader-sentence-mode) { position: fixed; inset: 0; z-index: 30; height: 100dvh; min-height: 0; overflow: hidden; background: #F5F0E6 !important; color: #302B26; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.reader-mode-restoring { position: fixed; inset: var(--app-chrome-height, 0px) 0 0; z-index: 290; display: flex; align-items: center; justify-content: center; background: #F5F0E6; color: #947f6e; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; }
+.reader-shell:has(.reader-sentence-mode) { position: fixed; inset: var(--app-chrome-height, 0px) 0 0; z-index: 30; height: auto; min-height: 0; overflow: hidden; background: #F5F0E6 !important; color: #302B26; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
 .reader-toolbar-sentence { flex: none; min-height: 60px; height: 60px; display: flex; justify-content: space-between; padding: 0 23px; border-bottom: 1px solid #DFD4C5; background: #F5F0E6; direction: ltr; }
 .reader-toolbar-sentence > span { display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 650; }
 .reader-toolbar-sentence svg { color: #816449; }

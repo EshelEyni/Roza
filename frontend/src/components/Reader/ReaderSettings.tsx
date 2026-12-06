@@ -1,5 +1,6 @@
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { ReaderSelect } from "./ReaderSelect";
+import { setAppHeaderHidden, useAppHeaderHidden } from "../App/appHeaderVisibility";
 import { useId, useState } from "react";
 import type { ReaderKeyboardSettings } from "../../../../shared/types/readerKeyboardSettings";
 import { readerSelectionColor, readingWordTextColor } from "../../services/readerMarkColors";
@@ -35,6 +36,7 @@ export function ReaderSettings({
 }: ReaderSettingsProps) {
   const { t } = useTranslation();
   const keyboardId = useId();
+  const headerHidden = useAppHeaderHidden("reader");
   const [countDraft, setCountDraft] = useState<string | null>(null);
   function update(changes: Partial<ReaderPreferences>) {
     onChange({ ...preferences, ...changes });
@@ -156,6 +158,12 @@ export function ReaderSettings({
               : "reader.noBookPages",
         )}
       </p>
+      <div className="reader-header-setting">
+        <label id={keyboardId + "-header-label"} htmlFor={keyboardId + "-header"}>{t("appHeader.label")}</label>
+        <ReaderSelect id={keyboardId + "-header"} labelId={keyboardId + "-header-label"} value={headerHidden ? "hidden" : "shown"}
+          options={[{ value: "shown", label: t("appHeader.shown") }, { value: "hidden", label: t("appHeader.hidden") }]}
+          onChange={value => setAppHeaderHidden("reader", value === "hidden")} />
+      </div>
       {progressSettings && onProgressChange && <>
         <label>
           {t("reader.defaultProgressDisplay")}
