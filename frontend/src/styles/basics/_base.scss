@@ -155,40 +155,48 @@ blockquote {
 .app-main-tab:focus-visible { outline: 3px solid var(--roza-focus); outline-offset: -2px; border-radius: 2px; }
 .app-main-tab-icon { display: none; }
 .app-main-tab-label { display: block; }
-.app-main-header-end { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .app-main-logo { width: 38px; height: 38px; flex-shrink: 0; padding: 2px; }
 .app-main-logo img { width: 100%; height: 100%; object-fit: contain; }
-.app-main-header-hide,
-.app-header-restore {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--roza-ink-2);
-  cursor: pointer;
-}
-.app-main-header-hide { width: 30px; height: 30px; border-radius: 6px; font-size: 18px; }
-.app-main-header-hide:hover, .app-header-restore:hover { color: var(--roza-ink); background: var(--roza-hover); }
-.app-main-header-hide:focus-visible, .app-header-restore:focus-visible { outline: 3px solid var(--roza-focus); outline-offset: -3px; }
-// Reader and Studio: the header (or its restore strip) sits above the full-height screen.
+// Reader and Studio: the header sits above the full-height screen.
 .app-workspace-chrome {
+  position: relative;
+  // Above the reader's toolbar (60) so the pull tab stays clickable; below sheets and dialogs.
+  z-index: 70;
   flex: none;
   width: 100%;
   padding-top: env(safe-area-inset-top, 0px);
   background: var(--roza-surface);
 }
-// The hidden header leaves a thin strip that brings it back.
-.app-header-restore {
-  width: 100%;
+// The pull tab hangs from the header's bottom edge; with the header hidden, from the top edge.
+.app-header-pull-tab {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 48px;
   height: 12px;
-  font-size: 12px;
+  padding: 0;
+  border: 1px solid var(--roza-line-2);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--roza-surface);
+  color: var(--roza-ink-2);
+  font-size: 13px;
   line-height: 1;
-  border-bottom: 1px solid var(--roza-line-2);
-  opacity: .7;
+  cursor: pointer;
 }
-.app-header-restore:hover, .app-header-restore:focus-visible { opacity: 1; }
-@media (pointer: coarse) { .app-header-restore { height: 18px; font-size: 14px; } }
+// With the header shown, the tab covers the header's bottom line where it hangs, so the two read as one shape.
+.app-workspace-chrome:not(.is-hidden) .app-header-pull-tab { top: calc(100% - 1px); }
+.app-header-pull-tab:hover { color: var(--roza-ink); background: var(--roza-hover); }
+.app-header-pull-tab:focus-visible { outline: 3px solid var(--roza-focus); outline-offset: 1px; }
+.app-workspace-chrome.is-hidden .app-header-pull-tab { opacity: .75; }
+.app-workspace-chrome.is-hidden .app-header-pull-tab:hover,
+.app-workspace-chrome.is-hidden .app-header-pull-tab:focus-visible { opacity: 1; }
+@media (pointer: coarse) {
+  .app-header-pull-tab { width: 56px; height: 20px; font-size: 15px; }
+}
 @media (max-width: 767px) {
   .app-main-header { gap: 10px; padding: 0 8px 0 12px; }
   .app-main-nav { gap: 12px; }
@@ -196,7 +204,6 @@ blockquote {
   .app-main-tab-icon { display: block; width: 22px; height: 22px; }
   .app-main-tab-label { display: none; }
   .app-main-tab::after { bottom: 0; }
-  .app-main-header-hide { width: 32px; height: 32px; }
   .app-main-logo { width: 32px; height: 32px; padding: 0; background: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .app-main-tab, .app-main-tab::after { transition: none; } }
