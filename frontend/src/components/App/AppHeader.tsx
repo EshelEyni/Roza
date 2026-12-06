@@ -52,6 +52,22 @@ export const AppHeader: FC<AppHeaderProps> = ({ screen }) => {
     return () => document.removeEventListener("keydown", toggle);
   }, [screen, hidden]);
 
+  if (screen && hidden) {
+    return (
+      <div className="app-workspace-chrome" ref={chrome}>
+        <button
+          type="button"
+          className="app-header-restore"
+          onClick={() => setAppHeaderHidden(screen, false)}
+          aria-label={t("appHeader.show")}
+          title={`${t("appHeader.show")} (${shortcut})`}
+        >
+          <FiChevronDown aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
   const header = (
     <header className={"app-main-header" + (screen ? " is-workspace" : "")}>
       <span className="app-header-status-surface" aria-hidden="true" />
@@ -78,37 +94,32 @@ export const AppHeader: FC<AppHeaderProps> = ({ screen }) => {
           );
         })}
       </nav>
-      <div
-        className="app-main-logo-wrap"
-        onClickCapture={event => {
-          const guard = getAppHeaderNavigationGuard();
-          if (!guard) return;
-          event.stopPropagation();
-          guard("/home");
-        }}
-      >
-        <Logo className="app-main-logo" isLink={true} />
+      <div className="app-main-header-end">
+        {screen && (
+          <button
+            type="button"
+            className="app-main-header-hide"
+            onClick={() => setAppHeaderHidden(screen, true)}
+            aria-label={t("appHeader.hide")}
+            title={`${t("appHeader.hide")} (${shortcut})`}
+          >
+            <FiChevronUp aria-hidden="true" />
+          </button>
+        )}
+        <div
+          className="app-main-logo-wrap"
+          onClickCapture={event => {
+            const guard = getAppHeaderNavigationGuard();
+            if (!guard) return;
+            event.stopPropagation();
+            guard("/home");
+          }}
+        >
+          <Logo className="app-main-logo" isLink={true} />
+        </div>
       </div>
     </header>
   );
 
-  if (!screen) return header;
-
-  const label = t(hidden ? "appHeader.show" : "appHeader.hide");
-  return (
-    <div className={"app-workspace-chrome" + (hidden ? " is-hidden" : "")} ref={chrome}>
-      {!hidden && header}
-      {/* One pull tab on the header's bottom edge folds the header up and pulls it back down. */}
-      <button
-        type="button"
-        className="app-header-pull-tab"
-        onClick={() => setAppHeaderHidden(screen, !hidden)}
-        aria-label={label}
-        aria-expanded={!hidden}
-        title={`${label} (${shortcut})`}
-      >
-        {hidden ? <FiChevronDown aria-hidden="true" /> : <FiChevronUp aria-hidden="true" />}
-      </button>
-    </div>
-  );
+  return screen ? <div className="app-workspace-chrome" ref={chrome}>{header}</div> : header;
 };
