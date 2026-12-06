@@ -1,6 +1,8 @@
 /* Shared dialog look (Ticket #57). Matches the reader's archive dialog.
-   Inside the Writing Studio the --ws-* variables apply, so "Roza dark" still works. */
-.app-confirm-dialog {
+   Inside the Writing Studio the --ws-* variables apply, so "Roza dark" still works.
+   The Account dialog shares this shell but keeps the app's own button styles. */
+.app-confirm-dialog,
+.app-account-dialog {
   pointer-events: auto;
   position: fixed;
   inset: 0;
@@ -17,11 +19,13 @@
   font: 14px/1.6 var(--roza-font-ui);
   box-shadow: var(--roza-shadow-dialog);
 }
-.app-confirm-dialog::backdrop {
+.app-confirm-dialog::backdrop,
+.app-account-dialog::backdrop {
   background: var(--roza-scrim);
   backdrop-filter: blur(3px);
 }
-dialog.app-confirm-dialog h2 {
+dialog.app-confirm-dialog h2,
+dialog.app-account-dialog h2 {
   font: 400 25px/1.25 var(--roza-font-display);
   margin: 0 0 10px;
 }

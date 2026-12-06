@@ -2,7 +2,7 @@ import express from "express";
 import request from "supertest";
 import { model, Types } from "mongoose";
 import { saveBookChanges } from "./bookChangesController";
-import { getBookById, updateBook } from "./bookController";
+import { getBookById, getWritingStats, updateBook } from "./bookController";
 import { BookModel } from "../../models/books/bookModel";
 import { bookSchema } from "../../models/books/schemas/bookSchema";
 
@@ -15,6 +15,7 @@ jest.mock("../../models/books/bookModel", () => {
   const BookModel = model("StudioControllerTest", bookSchema);
   BookModel.collection.findOne = jest.fn();
   BookModel.collection.updateOne = jest.fn();
+  BookModel.find = jest.fn();
   BookModel.findOne = jest.fn();
   BookModel.findOneAndUpdate = jest.fn();
   return { BookModel };
@@ -23,6 +24,7 @@ const app = express();
 app.use(express.json());
 app.patch("/:id", updateBook);
 app.patch("/:id/changes", saveBookChanges);
+app.get("/stats", getWritingStats);
 app.get("/:id", getBookById);
 app.use(
   (
@@ -258,4 +260,22 @@ test("the Studio save endpoint persists Hebrew and English and rejects invalid l
     expect((await update(language)).status).toBe(400);
   }
   expect(save).toHaveBeenCalledTimes(2);
+});
+
+test("writing stats count active books and the words in their active chapters", async () => {
+  const paragraph = (text: string) => [{ type: "paragraph", children: [{ text }] }];
+  const exec = jest.fn().mockResolvedValue([
+    { chapters: [{ text: paragraph("one two three") }, { text: paragraph("archived words"), isArchived: true }] },
+    { chapters: [{ text: paragraph("four five") }] },
+    {},
+  ]);
+  const select = jest.fn().mockReturnValue({ lean: () => ({ exec }) });
+  (BookModel.find as jest.Mock).mockReturnValue({ select });
+  const response = await request(app).get("/stats");
+  expect(response.status).toBe(200);
+  expect(response.body.data).toEqual({ books: 3, words: 5 });
+  expect((BookModel.find as jest.Mock).mock.calls[0][0]).toEqual({
+    userId: "111111111111111111111111",
+    isArchived: { $ne: true },
+  });
 });

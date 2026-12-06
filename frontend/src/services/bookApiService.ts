@@ -8,6 +8,7 @@ import type {
   ManuscriptFilter,
   ManuscriptPage,
   ManuscriptSort,
+  WritingStats,
 } from "../../../shared/types/books";
 import { diffBook } from "../components/WritingStudio/bookChanges";
 import httpService from "./httpService";
@@ -61,6 +62,15 @@ async function queryManuscripts(q: string, sort: ManuscriptSort, filter: Manuscr
     if (sort === "words") manuscripts.sort((a, b) => b.wordCount - a.wordCount);
     return { manuscripts: offset ? [] : manuscripts, total: manuscripts.length, counts, nextOffset: null };
   });
+}
+
+/** Book and word totals for the Home profile strip. Offline it fails, and Home shows no totals. */
+async function getWritingStats(signal?: AbortSignal): Promise<WritingStats> {
+  const response = await axios.get<JsendResponse<WritingStats>>(`/api/${baseUrl}/stats`, {
+    signal,
+    withCredentials: true,
+  });
+  return handleServerResponseData(response.data);
 }
 
 async function fetchBook(id: string, signal?: AbortSignal): Promise<Book> {
@@ -142,4 +152,4 @@ async function archive(id: string): Promise<void> {
   }
 }
 
-export default { query, queryManuscripts, getById, add, update, archive };
+export default { query, queryManuscripts, getWritingStats, getById, add, update, archive };

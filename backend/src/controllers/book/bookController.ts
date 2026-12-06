@@ -7,7 +7,7 @@ import { isWordGoal } from "../../models/books/schemas/bookSchema";
 import { AppError, asyncErrorCatcher } from "../../services/error/errorService";
 import { NextFunction, Request, Response } from "express";
 import { getLoggedInUserIdFromReq } from "../../services/ALSService";
-import type { Book, ManuscriptFilter, ManuscriptPage, ManuscriptSummary } from "../../../../shared/types/books";
+import type { Book, ManuscriptFilter, ManuscriptPage, ManuscriptSummary, WritingStats } from "../../../../shared/types/books";
 import { countWords } from "../../services/stagingRoom/slate";
 import { markTiming, sendTimedJson } from "../../services/serverTiming";
 
@@ -106,6 +106,23 @@ const getManuscripts = asyncErrorCatcher(async (req: Request, res: Response) => 
     total: counts[show as ManuscriptFilter],
     counts,
     nextOffset: page.length > manuscriptPageSize ? offset + manuscriptPageSize : null,
+  };
+  res.set("Cache-Control", "no-store").json({ status: "success", data });
+});
+
+/** Totals for the Home profile strip: active manuscripts and the words in their active chapters. */
+const getWritingStats = asyncErrorCatcher(async (req: Request, res: Response) => {
+  const userId = getLoggedInUserIdFromReq();
+  if (!userId) throw new AppError("User not logged in", 401);
+  const books = await BookModel.find({ userId, isArchived: { $ne: true } })
+    .select("chapters.text chapters.isArchived")
+    .lean()
+    .exec();
+  const data: WritingStats = {
+    books: books.length,
+    words: books.reduce((total, book) => total + (book.chapters ?? [])
+      .filter(chapter => !chapter.isArchived)
+      .reduce((sum, chapter) => sum + countWords(chapter.text), 0), 0),
   };
   res.set("Cache-Control", "no-store").json({ status: "success", data });
 });
@@ -238,4 +255,4 @@ function validateWordGoal(value: unknown) {
     throw new AppError("Manuscript word goal must be a whole number from 1 to 10,000,000.", 400);
 }
 
-export { getBooks, getManuscripts, getBookById, addBook, updateBook };
+export { getBooks, getManuscripts, getWritingStats, getBookById, addBook, updateBook };

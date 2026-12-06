@@ -200,7 +200,7 @@ Run the frontend with `npm run dev` from `frontend/` in another terminal.
 2. Open **Books** to create a writing project. Add chapters and supporting characters, themes, plotlines, or notes.
 3. Edit rich text, switch to reading mode, or open a chapter to download its PDF.
 4. Open **Reviews** to create a review collection. Add review text, references with page information, images, and structure notes.
-5. Open **Profile** to edit account details, language preferences, or your password.
+5. On **Home**, select the settings button next to your name. The **Account** dialog shows your details. It also lets you edit them, change your language or password, and log out.
 
 No seeded account is documented in the repository. Create an account through the signup form for a fresh database.
 
@@ -297,8 +297,8 @@ The root Dockerfile uses a floating Node image tag and performs dependency insta
 
 | Route | Screen |
 | --- | --- |
-| `/home` | Home, login, and signup. |
-| `/profile` | Profile and password settings. |
+| `/home` | Home, login, and signup. When signed in, Home shows your name, writing totals, and the Account dialog. |
+| `/profile` | Old Profile address. It redirects to `/home`. |
 | `/books` | Book collection. |
 | `/book/:id/:dataItemType?/:dataItemId?` | Book or individual content details. |
 | `/book-edit/:id/:dataItemType?/:dataItemId?` | Book and content editor. |

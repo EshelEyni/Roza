@@ -1,0 +1,66 @@
+/* Home profile strip and Account dialog. They replace the old Profile page. */
+.app-account-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.app-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--roza-tint-strong);
+  color: var(--roza-brand);
+  font: 600 17px/1 var(--roza-font-ui);
+  letter-spacing: 0.04em;
+}
+.app-account-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.app-account-name {
+  font: 400 30px/1.2 var(--roza-font-display);
+  color: var(--roza-ink);
+  overflow-wrap: anywhere;
+}
+.app-account-stats {
+  font-size: 13px;
+  color: var(--roza-ink-2);
+}
+@media (max-width: 640px) {
+  .app-account-avatar { width: 40px; height: 40px; font-size: 15px; }
+  .app-account-name { font-size: 24px; }
+}
+
+.app-account-dialog {
+  width: min(480px, calc(100vw - 32px));
+  flex-direction: column;
+  gap: 18px;
+}
+.app-account-dialog[open] { display: flex; }
+dialog.app-account-dialog h2 { margin: 0; }
+.app-account-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.app-account-dialog .ui-segmented { align-self: flex-start; }
+.app-account-dialog .ui-form {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.app-account-dialog-foot {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 14px;
+  border-top: 1px solid var(--ws-line, var(--roza-line));
+}

@@ -2,9 +2,9 @@ import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoginWithToken } from "../../hooks/reactQuery/get/useLoginWithToken";
 import { formatDateByLang, formatLang } from "../../services/utilService";
-import { P } from "../../components/App/P";
+import { P } from "../App/P";
 
-export const ProfileDisplay: FC = () => {
+export const AccountDetails: FC = () => {
   const { loggedInUser } = useLoginWithToken();
   const { t } = useTranslation();
 
@@ -24,7 +24,7 @@ export const ProfileDisplay: FC = () => {
   ];
 
   return (
-    <section className="ui-panel mt-2">
+    <section className="ui-panel">
       {list.map(item => (
         <P key={item.key}>
           <strong>{item.key}:</strong> {item.value}

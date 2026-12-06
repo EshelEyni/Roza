@@ -13,14 +13,11 @@
   "btnPassword": "Change Password",
   "fullName": "Full Name",
   "signupDate": "Signup Date",
-  "profileEditTitle": "Edit Profile",
   "btnSubmit": "Update",
-  "passwordEditTitle": "Change Password",
   "currentPassword": "Current Password",
   "newPassword": "New Password",
   "newPasswordConfirm": "Confirm Password",
   "home": "Home",
-  "profile": "Profile",
   "books": "Books",
   "manuscripts": "Manuscripts",
   "writingStudioNav": "Writing Studio",
@@ -647,6 +644,16 @@
         "justify": "Justify"
       }
     }
+  },
+  "account": {
+    "title": "Account",
+    "open": "Account settings",
+    "close": "Close",
+    "details": "Details",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books",
+    "words_one": "{{value}} word",
+    "words_other": "{{value}} words"
   },
   "demo": {
     "intro": "Just looking? Explore Roza with sample books. No sign-up needed.",

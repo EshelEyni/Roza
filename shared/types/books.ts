@@ -85,6 +85,12 @@ export interface ManuscriptSummary {
   readerBookId?: string;
 }
 
+/** An author's writing totals: active manuscripts and the words in their active chapters. */
+export interface WritingStats {
+  books: number;
+  words: number;
+}
+
 export interface ManuscriptPage {
   manuscripts: ManuscriptSummary[];
   /** Matches for the requested filter. */

@@ -13,14 +13,11 @@
   "btnPassword": "שינוי סיסמה",
   "fullName": "שם מלא",
   "signupDate": "תאריך הרשמה",
-  "profileEditTitle": "עריכת פרופיל",
   "btnSubmit": "עדכון",
-  "passwordEditTitle": "שינוי סיסמה",
   "currentPassword": "סיסמה נוכחית",
   "newPassword": "סיסמה חדשה",
   "newPasswordConfirm": "אימות סיסמה",
   "home": "בית",
-  "profile": "פרופיל",
   "books": "ספרים",
   "manuscripts": "כתבי יד",
   "writingStudioNav": "סטודיו לכתיבה",
@@ -644,6 +641,18 @@
         "justify": "יישור לשני הצדדים"
       }
     }
+  },
+  "account": {
+    "title": "חשבון",
+    "open": "הגדרות חשבון",
+    "close": "סגירה",
+    "details": "פרטים",
+    "books_one": "ספר אחד",
+    "books_two": "שני ספרים",
+    "books_other": "{{count}} ספרים",
+    "words_one": "מילה אחת",
+    "words_two": "שתי מילים",
+    "words_other": "{{value}} מילים"
   },
   "demo": {
     "intro": "רק מציצים? אפשר לסייר ברוזה עם ספרים לדוגמה, בלי הרשמה.",

@@ -16,7 +16,7 @@ import { Hr } from "../../components/App/Hr";
 import { PageContent } from "../../components/App/PageContent";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { P } from "../../components/App/P";
-import { H1 } from "../../components/App/H1";
+import { AccountStrip } from "../../components/Account/AccountStrip";
 import { Button } from "../../components/Buttons/Button";
 import { ErrorMsg } from "../../components/Msg/ErrorMsg";
 import { useStartDemo } from "../../hooks/reactQuery/update/useStartDemo";
@@ -86,11 +86,6 @@ const HomePage: FC = () => {
     startDemo(undefined, { onSuccess: () => navigate("/reader") });
   }
 
-  function onGoToProfile() {
-    if (!loggedInUser) return;
-    navigate(`/profile`);
-  }
-
   return (
     <Main>
       {isLoadingLoggedInUser && <Loader />}
@@ -121,12 +116,7 @@ const HomePage: FC = () => {
 
       {loggedInUser && (
         <PageContent>
-          <H1
-            addedClass="ui-clickable"
-            onClick={onGoToProfile}
-          >
-            {loggedInUser.fullname || loggedInUser.username}
-          </H1>
+          <AccountStrip showWritingStats={studioAccess} />
           <Hr />
           {readerAccess && (
             <>

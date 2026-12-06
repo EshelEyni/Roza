@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { GiNotebook, GiBookPile, GiHouse } from "react-icons/gi";
-import { RiTaskLine, RiUpload2Fill, RiUserFill } from "react-icons/ri";
+import { RiTaskLine, RiUpload2Fill } from "react-icons/ri";
 import { useFeatureAccess } from "../../hooks/useFeatureAccess";
 import { useStagingRoomAccess } from "../../hooks/useStagingRoomAccess";
 
@@ -42,7 +42,6 @@ export function useMainNavLinks(language?: "en" | "he"): MainNavLink[] {
 
   const links: MainNavLink[] = [
     { name: t("home"), icon: <GiHouse />, link: "/home" },
-    { name: t("profile"), icon: <RiUserFill />, link: "/profile" },
   ];
   if (reviewsAccess) links.push({ name: t("myReviewsNav"), icon: <GiNotebook />, link: "/reviews" });
   if (readerAccess)
@@ -67,6 +66,5 @@ export function mainSectionOf(pathname: string) {
   if (pathname === "/books" || pathname.startsWith("/book-edit/"))
     return "/books";
   if (pathname.startsWith("/review")) return "/reviews";
-  if (pathname.startsWith("/profile")) return "/profile";
   return "/home";
 }

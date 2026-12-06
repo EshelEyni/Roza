@@ -186,6 +186,8 @@ function App() {
             path="/publishing"
             element={<Navigate replace to={{ pathname: "/staging-room", search: location.search, hash: location.hash }} />}
           />
+          {/* The Profile page moved into Home's profile strip and Account dialog. */}
+          <Route path="/profile/*" element={<Navigate replace to="/home" />} />
           {getRoutes()}
           <Route path="*" element={<PageNotFound />} />
         </Routes>

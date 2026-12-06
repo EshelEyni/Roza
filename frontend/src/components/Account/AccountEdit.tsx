@@ -4,13 +4,11 @@ import { useUpdateUser } from "../../hooks/reactQuery/update/useUpdateUser";
 import { useLoginWithToken } from "../../hooks/reactQuery/get/useLoginWithToken";
 import { useTranslation } from "react-i18next";
 import { getLanguages } from "../../services/utilService";
-import { Button } from "../../components/Buttons/Button";
-import { Hr } from "../../components/App/Hr";
-import { H2 } from "../../components/App/H2";
-import { InputContainer } from "../../components/App/InputContainer";
-import { ReactHookFormInput } from "../../components/App/ReactHookFormInput";
-import { Form } from "../../components/App/Form";
-import { ErrorMsg } from "../../components/Msg/ErrorMsg";
+import { Button } from "../Buttons/Button";
+import { InputContainer } from "../App/InputContainer";
+import { ReactHookFormInput } from "../App/ReactHookFormInput";
+import { Form } from "../App/Form";
+import { ErrorMsg } from "../Msg/ErrorMsg";
 import { Language } from "../../../../shared/types/system";
 
 interface UserFormValues {
@@ -21,7 +19,7 @@ interface UserFormValues {
   roles: string[];
 }
 
-export const ProfileEdit: React.FC = () => {
+export const AccountEdit: React.FC = () => {
   const { loggedInUser } = useLoginWithToken();
   const {
     updateUser,
@@ -63,7 +61,6 @@ export const ProfileEdit: React.FC = () => {
   if (!loggedInUser) return null;
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
-      <H2>{t("profileEditTitle")}</H2>
 
       <InputContainer
         label={t("username")}
@@ -123,7 +120,6 @@ export const ProfileEdit: React.FC = () => {
         </div>
       </InputContainer>
       {isErrorUpdateUser && <ErrorMsg msg={errorUpdateUser?.message} />}
-      <Hr />
       <Button
         type="submit"
         disabled={isPendindUpdateUser}

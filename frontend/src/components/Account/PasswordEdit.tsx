@@ -1,13 +1,12 @@
 import { useForm, SubmitHandler } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useUpdatePassword } from "../../hooks/reactQuery/update/useUpdatePassword";
-import { InputContainer } from "../../components/App/InputContainer";
-import { ReactHookFormInput } from "../../components/App/ReactHookFormInput";
-import { H2 } from "../../components/App/H2";
-import { Form } from "../../components/App/Form";
-import { Button } from "../../components/Buttons/Button";
+import { InputContainer } from "../App/InputContainer";
+import { ReactHookFormInput } from "../App/ReactHookFormInput";
+import { Form } from "../App/Form";
+import { Button } from "../Buttons/Button";
 import { FC } from "react";
-import { ErrorMsg } from "../../components/Msg/ErrorMsg";
+import { ErrorMsg } from "../Msg/ErrorMsg";
 
 interface PasswordFormValues {
   currentPassword: string;
@@ -37,7 +36,6 @@ export const PasswordEdit: FC = () => {
 
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
-      <H2>{t("passwordEditTitle")}</H2>
 
       <InputContainer
         label={t("currentPassword")}

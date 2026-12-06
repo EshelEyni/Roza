@@ -129,7 +129,6 @@ const badges = {
   writing: { file: "writing.png", label: "Writing studio" },
   staging: { file: "staging.png", label: "Staging room" },
   devBoard: { file: "dev-board.png", label: "Dev board" },
-  profile: { file: "profile.png", label: "Profile" },
   reviews: { file: "reviews.png", label: "My reviews" },
 };
 const loadedImages = {};
@@ -156,7 +155,6 @@ function areaOf(url) {
     if (pathname === "/books" || pathname.startsWith("/book/") || pathname.startsWith("/book-edit/")) return "writing";
     if (pathname === "/staging-room" || pathname.startsWith("/staging-room/")) return "staging";
     if (pathname === "/dev-board" || pathname.startsWith("/dev-board/")) return "devBoard";
-    if (pathname === "/profile" || pathname.startsWith("/profile/")) return "profile";
     if (pathname === "/reviews" || pathname.startsWith("/reviews/") || pathname.startsWith("/review/") || pathname.startsWith("/review-edit/")) return "reviews";
   } catch {}
   return "other";
@@ -174,7 +172,6 @@ function updateTaskbar(window) {
     : taskbar.area === "writing" ? "writing"
     : taskbar.area === "staging" ? "staging"
     : taskbar.area === "devBoard" ? "devBoard"
-    : taskbar.area === "profile" ? "profile"
     : taskbar.area === "reviews" ? "reviews" : null;
   if (badge === taskbar.badge) return;
   window.setOverlayIcon(badge ? overlayImage(window, badge) : null, badge ? badges[badge].label : "");
