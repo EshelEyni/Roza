@@ -5,6 +5,7 @@ import { readerSentencePassageOffsets } from "../../services/readerSentencePassa
 import {
   measureSentenceLines,
   closestSentenceWord,
+  sentenceWordAtPoint,
   type SentenceVisualLine,
 } from "../../services/readerSentenceGeometry";
 import { useTranslation } from "react-i18next";
@@ -93,6 +94,16 @@ export function ReaderSentenceMode({
       ? measureSentenceLines(sentenceText.current)
       : []);
   const pendingWord = useRef<{ cfi: string; direction: number } | null>(null);
+  // Where the current touch started. iOS WebKit can map a long press on a
+  // word to a shifted range ("that peo" for "people"), so the first selection
+  // made by a still finger is snapped to the word under that finger.
+  const press = useRef<{
+    x: number;
+    y: number;
+    hadSelection: boolean;
+    endedAt?: number;
+    used?: boolean;
+  } | null>(null);
   const highlightedWord = useRef<HTMLSpanElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const sentenceText = useRef<HTMLDivElement>(null);
@@ -322,6 +333,7 @@ export function ReaderSentenceMode({
       return;
     }
     const start = clean(prefix).length + leading;
+    if (snapPressToWord(element, start, start + text.length)) return;
     const backward =
       native.anchorNode === range.endContainer &&
       native.anchorOffset === range.endOffset;
@@ -340,6 +352,38 @@ export function ReaderSentenceMode({
           },
     );
     setWordFocus(current => current.index === -1 ? current : { cfi: "", index: -1 });
+  };
+  /** Replace a long-press selection with the word under the finger. */
+  const snapPressToWord = (element: HTMLDivElement, start: number, end: number) => {
+    const current = press.current;
+    if (!current || current.used || current.hadSelection) return false;
+    if (current.endedAt !== undefined && Date.now() - current.endedAt > 400)
+      return false;
+    current.used = true;
+    const origin = element.getBoundingClientRect();
+    const index = sentenceWordAtPoint(
+      measureSentenceLines(element),
+      current.x - origin.left,
+      current.y - origin.top,
+    );
+    const part = index * 2 + 1;
+    if (index < 0 || parts[part] === undefined) return false;
+    const wordStart = partOffsets[part];
+    if (start === wordStart && end === wordStart + parts[part].length)
+      return false;
+    const word = element.querySelectorAll("[data-sentence-word]")[index];
+    if (!word) return false;
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(word, 4);
+    for (let node = walker.nextNode(); node; node = walker.nextNode())
+      if (!node.parentElement?.closest(".reader-sentence-note"))
+        nodes.push(node as Text);
+    const first = nodes[0],
+      last = nodes[nodes.length - 1];
+    if (!first || !last) return false;
+    // This fires another selectionchange, which records the corrected word.
+    window.getSelection()?.setBaseAndExtent(first, 0, last, last.length);
+    return true;
   };
   useEffect(() => {
     document.addEventListener("selectionchange", captureSelection);
@@ -872,6 +916,38 @@ export function ReaderSentenceMode({
               resetVertical();
             }}
             onPointerUp={captureSelection}
+            onTouchStart={(event) => {
+              const touch = event.touches[0];
+              const native = window.getSelection();
+              press.current =
+                event.touches.length === 1 && touch
+                  ? {
+                      x: touch.clientX,
+                      y: touch.clientY,
+                      hadSelection:
+                        !!native?.toString().trim() &&
+                        !!native.anchorNode &&
+                        event.currentTarget.contains(native.anchorNode),
+                    }
+                  : null;
+            }}
+            onTouchMove={(event) => {
+              const touch = event.touches[0];
+              const current = press.current;
+              // A moving finger is a scroll or a handle drag; leave it native.
+              if (
+                current &&
+                (!touch ||
+                  Math.hypot(touch.clientX - current.x, touch.clientY - current.y) >= 10)
+              )
+                press.current = null;
+            }}
+            onTouchEnd={() => {
+              if (press.current) press.current.endedAt = Date.now();
+            }}
+            onTouchCancel={() => {
+              if (press.current) press.current.endedAt = Date.now();
+            }}
           >
             {mode.busy
               ? "Loading sentences…"

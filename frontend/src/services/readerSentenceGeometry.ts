@@ -62,6 +62,33 @@ export function groupSentenceWordRects(fragments: SentenceWordRect[]): SentenceV
   return lines.sort((a, b) => a.centerY - b.centerY);
 }
 
+/**
+ * Find the word under a point, in the same coordinates as the measured lines.
+ * Returns -1 when the point is between lines or not on a word.
+ */
+export function sentenceWordAtPoint(
+  lines: SentenceVisualLine[],
+  x: number,
+  y: number,
+  slop = 4,
+): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  for (const line of lines)
+    for (const word of line.words) {
+      if (y < word.top - slop || y > word.bottom + slop) continue;
+      if (x < word.left - slop || x > word.right + slop) continue;
+      const distance =
+        Math.max(word.left - x, 0, x - word.right) +
+        Math.max(word.top - y, 0, y - word.bottom);
+      if (distance < bestDistance) {
+        best = word.index;
+        bestDistance = distance;
+      }
+    }
+  return best;
+}
+
 export function closestSentenceWord(
   line: SentenceVisualLine,
   x: number,
