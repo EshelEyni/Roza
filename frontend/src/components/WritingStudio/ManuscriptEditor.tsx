@@ -11,7 +11,10 @@ import {
   screenplayStart,
 } from "./screenplay";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { createEditor, Editor, Range, Text, Transforms, Node } from "slate";
+import { createEditor, Editor, Point, Range, Text, Transforms, Node } from "slate";
+import { FocusedEditing, type FocusedEditingHandle, type FocusStart } from "./FocusedEditing";
+import { focusPoint } from "./focusedEditingSlate";
+import { parseFocusPosition, type FocusMode } from "./focusedEditingPieces";
 import { ChapterAnnotation } from "../../../../shared/types/books";
 import { AnnotationMargin } from "./AnnotationMargin";
 import { annotationSentenceRange, manuscriptLines, transformAnnotations, validAnchor } from "./annotations";
@@ -30,19 +33,53 @@ import {
   onFormatText,
 } from "../SlateTextEditor/textEditorService";
 
+function FocusToggle({ mode, onPick }: { mode: FocusMode | null; onPick: (mode: FocusMode) => void }) {
+  const t = useStudioTranslation();
+  const options: [FocusMode, string, string][] = [
+    ["sentence", t("Sentence"), t("Sentence mode: edit one sentence at a time. Mark text first to start there.")],
+    ["paragraph", t("Paragraph"), t("Paragraph mode: edit one paragraph at a time. Mark text first to edit exactly that text.")],
+  ];
+  return (
+    <span className="ws-focus-toggle" role="group" aria-label={t("Focused editing")}>
+      {options.map(([value, label, title]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={mode === value}
+          title={title}
+          // Keep the marked text: the editor's or the focus box's selection decides where to start.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onPick(value)}
+        >{label}</button>
+      ))}
+    </span>
+  );
+}
+
 function Toolbar({
   onAddNote,
   noteCount,
   screenplayControls,
   aiEditing,
+  focusControls,
+  focusing = false,
 }: {
   onAddNote?: () => void;
   noteCount: number;
   screenplayControls?: ReactNode;
   aiEditing?: AiEditingContext;
+  focusControls?: ReactNode;
+  focusing?: boolean;
 }) {
   const t = useStudioTranslation();
   const editor = useSlate() as ReturnType<typeof useSlate> & HistoryEditor;
+  // Formatting acts on the full text; while focusing, the focus box has its own actions.
+  if (focusing)
+    return (
+      <div className="ws-toolbar" role="toolbar" aria-label={t("Text formatting")}>
+        <div className="ws-toolbar-end">{focusControls}</div>
+      </div>
+    );
   return (
     <div className="ws-toolbar" role="toolbar" aria-label={t("Text formatting")}>
       {btns.slice(0, 8).map((button) => (
@@ -99,6 +136,7 @@ function Toolbar({
         ↷
       </button>
       <div className="ws-toolbar-end">
+        {focusControls}
         {aiEditing && <AiEdit context={aiEditing} />}
         {screenplayControls}
         {onAddNote && (
@@ -136,7 +174,10 @@ export function ManuscriptEditor({
   aiEditing,
   primaryFindTarget = false,
   draftComparison,
+  focusKey,
 }: {
+  /** Enables Focused editing; the storage key keeps the last position per chapter. */
+  focusKey?: string;
   aiEditing?: AiEditingContext;
   audiobook?: { id: string; title: string; manuscriptId: string };
   audiobookKey?: string;
@@ -206,6 +247,65 @@ export function ManuscriptEditor({
     };
     return instance;
   }, []);
+  const [focusMode, setFocusMode] = useState<FocusMode | null>(null);
+  const [focusSession, setFocusSession] = useState(0);
+  const focusStart = useRef<FocusStart | null>(null);
+  const focusPanel = useRef<FocusedEditingHandle>(null);
+  const returnFocus = useRef(false);
+  const focusing = !!focusMode && !!focusKey && !readOnly;
+  const rememberedPoint = () => {
+    try {
+      const at = parseFocusPosition(focusKey ? localStorage.getItem(focusKey) : null);
+      return at && focusPoint(editor, at);
+    } catch {
+      return undefined;
+    }
+  };
+  // Like Sentence mode in the reader: marked text decides where a mode starts.
+  // Sentence opens the sentence at the mark; Paragraph opens exactly the marked text.
+  const pickFocus = (mode: FocusMode) => {
+    let point: Point;
+    let marked: Range | null = null;
+    if (focusing) {
+      const now = focusPanel.current?.prepareSwitch();
+      if (!now) return;
+      point = now.point;
+      marked = now.selection;
+      if (mode === focusMode && !marked && !(mode === "paragraph" && now.marked)) {
+        setFocusMode(null);
+        Transforms.select(editor, point);
+        returnFocus.current = true;
+        return;
+      }
+    } else {
+      const selection = editor.selection && validAnchor(editor, editor.selection) ? editor.selection : null;
+      if (selection && Range.isExpanded(selection)) marked = selection;
+      point = selection ? Range.start(selection) : rememberedPoint() ?? Editor.start(editor, []);
+    }
+    if (marked) point = Range.start(marked);
+    focusStart.current = { point, marked: mode === "paragraph" ? marked : null };
+    setFocusSession((session) => session + 1);
+    setFocusMode(mode);
+  };
+  useEffect(() => {
+    // Read mode, recovery and drafts are read-only: leave focus mode, never resume it silently.
+    if (readOnly) setFocusMode(null);
+  }, [readOnly]);
+  useEffect(() => {
+    if (focusing || !returnFocus.current) return;
+    returnFocus.current = false;
+    // Back in the full text: put the caret where the writer stopped.
+    requestAnimationFrame(() => {
+      try {
+        ReactEditor.focus(editor);
+        if (editor.selection)
+          ReactEditor.toDOMRange(editor, editor.selection).startContainer.parentElement
+            ?.scrollIntoView({ block: "center" });
+      } catch {
+        /* The editor is not mounted. */
+      }
+    });
+  }, [editor, focusing]);
   const readingMarks = useManuscriptReadingMarks(reading, editor, readingPosition);
   const findRoot = readingMarks.root;
   const matches = useMemo(
@@ -366,6 +466,8 @@ export function ManuscriptEditor({
     >
       {!readOnly && (
         <Toolbar
+          focusing={focusing}
+          focusControls={focusKey ? <FocusToggle mode={focusing ? focusMode : null} onPick={pickFocus} /> : undefined}
           aiEditing={aiEditing}
           screenplayControls={
             format === "screenplay" ? <ScreenplayToolbar /> : undefined
@@ -389,6 +491,9 @@ export function ManuscriptEditor({
         >{t("+ Note (")}{noteCount})
         </button>
       )}
+      {focusing && focusStart.current ? (
+        <FocusedEditing key={focusSession} ref={focusPanel} mode={focusMode!} start={focusStart.current} storageKey={focusKey} />
+      ) : (
       <div
         ref={findRoot}
         className={
@@ -544,6 +649,7 @@ export function ManuscriptEditor({
           />
         )}
       </div>
+      )}
       {reading && goToLineTotal !== null && (
         <ReadingGoToLine
           total={goToLineTotal}

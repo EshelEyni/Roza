@@ -3392,3 +3392,39 @@ dialog.ws-publish-dialog p.ws-publish-status {
 }
 
 .ws[dir="rtl"] .ws-directional-icon { transform: scaleX(-1); }
+
+/* Focused editing: one sentence or paragraph at a time. */
+.ws-toolbar .ws-focus-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--ws-line); border-radius: 8px; }
+.ws-toolbar .ws-focus-toggle button { width: auto; padding: 0 10px; border-radius: 6px; white-space: nowrap; }
+.ws-focus { display: flex; flex-direction: column; gap: 14px; min-height: var(--ws-editor-min-height, 42vh); }
+.ws-focus-status { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ws-muted); }
+.ws-focus-position { font-weight: 600; color: var(--ws-ink); white-space: nowrap; }
+.ws-focus-progress { flex: 1; height: 5px; border-radius: 3px; background: var(--ws-soft); overflow: hidden; }
+.ws-focus-progress > span { display: block; height: 100%; background: var(--ws-accent); border-radius: inherit; }
+.ws-focus-notice { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-focus-notice[data-unsaved] { color: var(--ws-ink); font-weight: 600; }
+.ws-focus-view { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid var(--ws-line); border-radius: 12px; background: var(--ws-paper); }
+.ws-focus-view p { margin: 0; }
+.ws-focus-context { color: var(--ws-muted); font-size: .85em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ws-focus-current { padding: 6px 10px; border-radius: 8px; background: var(--ws-chip); white-space: pre-line; }
+.ws-focus-label { font-size: 13px; font-weight: 600; color: var(--ws-muted); }
+.ws-focus-field { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--ws-paper); color: var(--ws-ink); font: normal var(--ws-font-size, 20px) / 1.6 Georgia, serif; resize: vertical; }
+.ws-focus-field:focus-visible { outline: 2px solid var(--ws-focus); outline-offset: 2px; }
+.ws-focus-hint { margin: -6px 0 0; font-size: 12px; color: var(--ws-muted); }
+.ws-focus-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--ws-soft); }
+.ws-focus-confirm > span { flex: 1 1 auto; font-weight: 600; }
+.ws-focus-confirm button, .ws-focus-actions button { min-height: 44px; padding: 0 16px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--ws-paper); color: var(--ws-ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; }
+.ws-focus-confirm .ws-focus-danger { background: #a8431a; border-color: #a8431a; color: #fff; }
+/* Sticky so the arrows stay reachable on phones in any orientation (see #85). */
+.ws-focus-actions { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ws-line); background: var(--ws-bg); margin-top: auto; }
+.ws-focus-actions-middle { display: flex; gap: 8px; }
+.ws-focus-actions .ws-focus-next { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); }
+.ws-focus-actions .ws-focus-next:hover:not(:disabled) { background: var(--ws-accent-hover); }
+.ws-focus-actions button:disabled { opacity: .45; cursor: default; }
+.ws-focus-empty { color: var(--ws-muted); }
+@media (hover: none), (max-width: 760px) {
+  .ws-focus-hint { display: none; }
+  .ws-focus-actions button { min-height: 52px; }
+  .ws-focus-field { font-size: 17px; }
+}
+.ws-focus-hint kbd { font: inherit; font-weight: 600; unicode-bidi: isolate; }
