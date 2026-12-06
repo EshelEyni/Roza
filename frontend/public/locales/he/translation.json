@@ -22,7 +22,7 @@
   "manuscripts": "כתבי יד",
   "writingStudioNav": "סטודיו לכתיבה",
   "myReviewsNav": "הביקורות שלי",
-  "appSwitcher": { "label": "מעבר לעמוד אחר" },
+  "appHeader": { "hide": "הסתרת הכותרת", "show": "הצגת הכותרת", "label": "כותרת האפליקציה", "shown": "מוצגת", "hidden": "מוסתרת" },
   "ErrorMsg": {
     "msg": "התרחשה שגיאה במערכת. אנא נסה שוב מאוחר יותר."
   },

@@ -180,7 +180,7 @@
 
 .ws-library {
   background: var(--ws-bg);
-  min-height: calc(100dvh - 65px);
+  min-height: calc(100dvh - var(--app-header-height));
 }
 
 .ws-library-inner {
@@ -1343,10 +1343,6 @@ dialog.ws-options-dialog .ws-options p {
   .ws-empty h1 {
     font-size: 34px;
   }
-
-  .ws-studio {
-    padding-top: env(safe-area-inset-top);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1391,6 +1387,11 @@ html.writing-studio-open #root {
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
+}
+
+.app-writing-shell > .ws-studio {
+  flex: 1 1 auto;
+  height: auto;
 }
 
 .ws-prose li {
@@ -2840,20 +2841,6 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
     padding: 0;
   }
 
-  .ws-header-end > .app-switcher { grid-area: 1 / 5; justify-self: end; margin: 0; }
-
-  .ws .ws-header .ws-app-switcher {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 2px;
-    border: 1px solid var(--ws-line);
-    border-radius: 50%;
-  }
-
-  .ws-header .ws-app-switcher img { width: 32px; height: 32px; }
-
   .ws-header-views {
     grid-area: 2 / 1;
     order: 0;
@@ -3010,7 +2997,7 @@ body:has(.ws-floating-audio) .ws-draft-mode .ws-draft-pane:has([data-ws-audioboo
 
 .ws-manuscript-find {
   position: fixed;
-  top: 84px;
+  top: calc(84px + var(--app-chrome-height, 0px));
   inset-inline-end: 16px;
   z-index: 320;
   display: flex;

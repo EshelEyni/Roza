@@ -50,7 +50,7 @@ import { ManuscriptEditor } from "./ManuscriptEditor";
 import { ChapterOverview } from "./ChapterOverview";
 import "./writingStudio.css";
 import { TaskBoardView } from "./TaskBoard";
-import { AppSwitcher } from "../App/AppSwitcher";
+import { setAppHeaderHidden, useAppHeaderHidden, useAppHeaderNavigationGuard } from "../App/appHeaderVisibility";
 import { StudioFullscreenButton } from "./StudioFullscreenButton";
 import { PublishDialog } from "./PublishDialog";
 import type { BookPublishing } from "../../../../shared/types/books";
@@ -571,6 +571,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       return;
     navigate(destination);
   }
+  useAppHeaderNavigationGuard(path => void leave(path));
+  const headerHidden = useAppHeaderHidden("studio");
 
   return (
     <StudioLanguage.Provider value={language}>
@@ -779,11 +781,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               >{t("Archive book")}</button>
             </div>
           </ItemMenu>
-          <AppSwitcher
-            triggerClassName="ws-app-switcher"
-            language={language}
-            onNavigate={path => void leave(path)}
-          />
         </div>
       </header>
       {store.state === "error" && (
@@ -862,6 +859,15 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             >
               <option value="light">{t("Roza light")}</option>
               <option value="dark">{t("Roza dark")}</option>
+            </select>
+          </label>
+          <label>{t("App header")}{" "}
+            <select
+              value={headerHidden ? "hidden" : "shown"}
+              onChange={event => setAppHeaderHidden("studio", event.target.value === "hidden")}
+            >
+              <option value="shown">{t("Shown")}</option>
+              <option value="hidden">{t("Hidden")}</option>
             </select>
           </label>
           <label>{t("Text size")}{" "}

@@ -22,7 +22,7 @@
   "manuscripts": "Manuscripts",
   "writingStudioNav": "Writing Studio",
   "myReviewsNav": "My Reviews",
-  "appSwitcher": { "label": "Go to another page" },
+  "appHeader": { "hide": "Hide header", "show": "Show header", "label": "App header", "shown": "Shown", "hidden": "Hidden" },
   "ErrorMsg": {
     "msg": "An error occurred in the system. Please try again later."
   },
