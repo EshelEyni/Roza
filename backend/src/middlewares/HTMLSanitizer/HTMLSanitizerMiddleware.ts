@@ -25,6 +25,13 @@ function _sanitizeQuery(query: Record<string, unknown>) {
   }
 }
 
+/** Create a book, replace a book, or save Studio changes to a book. */
+export function isBookContentWrite(method: string, path: string) {
+  if (method === "POST") return /^\/api\/book\/?$/.test(path);
+  if (method === "PATCH") return /^\/api\/book\/[a-f0-9]{24}(?:\/changes)?\/?$/i.test(path);
+  return false;
+}
+
 function requestSanitizer(req: Request, res: Response, next: NextFunction) {
   // AI manuscript input is plain text rendered by React/Slate, never HTML.
   // Sanitizing it would silently change the author's source before editing.
@@ -47,6 +54,12 @@ function requestSanitizer(req: Request, res: Response, next: NextFunction) {
     /^\/api\/reader\/studio\/[a-f0-9]{24}\/(?:epub|publication)\/?$/i.test(req.path)
   )
     return next();
+  // Writing Studio book content (chapter text, notes, planning, names) is plain
+  // text in Slate nodes, rendered by React/Slate as text. The Studio's HTML views
+  // and exports escape every text leaf themselves (manuscript.ts richTextHtml),
+  // and the EPUB builder XML-escapes. HTML escaping here would turn "&" into
+  // "&amp;" (and "<" into "&lt;") in the author's text on every autosave.
+  if (isBookContentWrite(req.method, req.path)) return next();
   // Dev Board validates its own fields and renders Markdown without raw HTML.
   if (/^\/api\/dev-board(?:\/|$)/.test(req.path)) return next();
   // Staging Room validates its own input, Slate renders its text as text, and item

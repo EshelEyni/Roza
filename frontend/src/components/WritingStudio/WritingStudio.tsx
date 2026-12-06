@@ -1104,6 +1104,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                         item.type === "chapters" ? item.format : "prose"
                       }
                       value={text}
+                      focusKey={item.type === "chapters" ? `${scope}:focus:${item.id}` : undefined}
                       aiEditing={chapter ? { bookId: book.id, chapterId: chapter.id, annotations: chapter.annotations, onDraft: aiDraft } : undefined}
                       readOnly={preview || !!store.recovery || !!activeDraft}
                       annotationsReadOnly={!!store.recovery || !!activeDraft}
