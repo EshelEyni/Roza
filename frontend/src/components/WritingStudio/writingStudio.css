@@ -782,7 +782,8 @@
 .ws-page {
   max-width: 830px;
   margin: 8px auto 40px;
-  padding: 38px 58px 28px;
+  --ws-page-pad: 58px;
+  padding: 38px var(--ws-page-pad) 28px;
   background: var(--ws-paper);
   min-height: calc(100% - 110px);
 }
@@ -816,6 +817,11 @@
   margin-bottom: 28px;
   border-top: 1px solid var(--ws-line);
   border-bottom: 1px solid var(--ws-line);
+  /* Stays at the top of the writing area while the chapter scrolls. */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--ws-paper);
 }
 
 .ws-toolbar button {
@@ -1074,6 +1080,7 @@ dialog.ws-options-dialog .ws-options p {
   }
 
   .ws-page {
+    --ws-page-pad: 30px;
     padding: 30px;
   }
 
@@ -1294,7 +1301,8 @@ dialog.ws-options-dialog .ws-options p {
 
   .ws-page {
     margin: 0;
-    padding: 26px 22px 28px;
+    --ws-page-pad: 22px;
+    padding: 26px var(--ws-page-pad) 28px;
     min-height: calc(100% - 64px);
   }
 
@@ -2014,6 +2022,7 @@ padding: 6px 10px;
   margin: 0;
 }
 .ws-legacy-note .ws-toolbar {
+  position: static;
   margin: 12px 0;
   padding: 3px 0;
 }
@@ -3381,8 +3390,12 @@ dialog.ws-publish-dialog p.ws-publish-status {
 .ws[dir="rtl"] .ws-directional-icon { transform: scaleX(-1); }
 
 /* Focused editing: one sentence or paragraph at a time. */
-.ws-toolbar .ws-focus-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--ws-line); border-radius: 8px; }
-.ws-toolbar .ws-focus-toggle button { width: auto; padding: 0 10px; border-radius: 6px; white-space: nowrap; }
+/* Plain toolbar buttons, like AI Edit; the active mode keeps the pressed background. */
+.ws-toolbar .ws-focus-toggle { display: inline-flex; gap: 8px; }
+.ws-toolbar .ws-focus-toggle button { width: auto; height: auto; min-height: 33px; white-space: nowrap; }
+.ws-page .ws-chapter-title.ws-chapter-title-focus { font-size: 28px; font-weight: normal; margin-bottom: 18px; overflow-wrap: anywhere; }
+.ws-focus-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ws-ink); }
+.ws-focus-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--ws-line); }
 .ws-focus { display: flex; flex-direction: column; gap: 14px; min-height: var(--ws-editor-min-height, 42vh); }
 .ws-focus-status { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ws-muted); }
 .ws-focus-position { font-weight: 600; color: var(--ws-ink); white-space: nowrap; }
@@ -3400,14 +3413,20 @@ dialog.ws-publish-dialog p.ws-publish-status {
 .ws-focus-hint { margin: -6px 0 0; font-size: 12px; color: var(--ws-muted); }
 .ws-focus-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--ws-soft); }
 .ws-focus-confirm > span { flex: 1 1 auto; font-weight: 600; }
-.ws-focus-confirm button, .ws-focus-actions button { min-height: 44px; padding: 0 16px; border: 1px solid var(--ws-line); border-radius: 10px; background: var(--ws-paper); color: var(--ws-ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; }
+/* Quiet Studio buttons; only Next is solid. */
+.ws-focus-confirm button, .ws-focus-actions button, .ws .ws-focus-exit { min-height: 44px; padding: 0 14px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; color: var(--ws-ink); }
+.ws .ws-focus-exit { min-height: 36px; padding: 0 10px; flex: none; color: var(--ws-muted); font-weight: 500; }
+.ws .ws-focus-exit:hover { color: var(--ws-ink); }
 .ws-focus-confirm .ws-focus-danger { background: #a8431a; border-color: #a8431a; color: #fff; }
-/* Sticky so the arrows stay reachable on phones in any orientation (see #85). */
-.ws-focus-actions { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ws-line); background: var(--ws-bg); margin-top: auto; }
-.ws-focus-actions-middle { display: flex; gap: 8px; }
-.ws-focus-actions .ws-focus-next { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); }
-.ws-focus-actions .ws-focus-next:hover:not(:disabled) { background: var(--ws-accent-hover); }
-.ws-focus-actions button:disabled { opacity: .45; cursor: default; }
+.ws-focus-confirm .ws-focus-danger:hover { background: #8f3814; }
+/* Sticky so the arrows stay reachable on phones in any orientation (see #85).
+   The page shows through: a short fade instead of a coloured band. */
+.ws-focus-actions { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--ws-paper) 70%, transparent); margin-top: auto; }
+.ws-focus-actions-middle { display: flex; align-items: center; gap: 4px; }
+.ws .ws-focus-actions .ws-focus-next { padding: 0 18px; margin-inline-start: 6px; color: var(--ws-on-accent); }
+.ws .ws-focus-actions .ws-focus-next:hover:not(:disabled) { background: var(--ws-accent-hover); }
+.ws-focus-actions button:disabled { opacity: .4; cursor: default; background: transparent; }
+.ws .ws-focus-actions .ws-focus-next:disabled { background: var(--ws-accent); }
 .ws-focus-empty { color: var(--ws-muted); }
 @media (hover: none), (max-width: 760px) {
   .ws-focus-hint { display: none; }
@@ -3415,3 +3434,26 @@ dialog.ws-publish-dialog p.ws-publish-status {
   .ws-focus-field { font-size: 17px; }
 }
 .ws-focus-hint kbd { font: inherit; font-weight: 600; unicode-bidi: isolate; }
+
+/* Sticky formatting toolbar: edge to edge across the page, no top rule. */
+.ws-page > .ws-toolbar {
+  border-top: 0;
+  margin-inline: calc(-1 * var(--ws-page-pad, 0px));
+  padding-inline: var(--ws-page-pad, 0px);
+}
+/* Phones: one row that scrolls sideways instead of wrapping onto three. */
+@media (max-width: 760px) {
+  .ws-page > .ws-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .ws-page > .ws-toolbar::-webkit-scrollbar { display: none; }
+  .ws-page > .ws-toolbar > *,
+  .ws-page > .ws-toolbar .ws-toolbar-end > * { flex: none; }
+  .ws-page > .ws-toolbar .ws-toolbar-end { flex-wrap: nowrap; max-width: none; padding-inline-end: var(--ws-page-pad, 0px); }
+  /* A pop-up would be clipped by the scrolling row, so the options open inside it. */
+  .ws-page > .ws-toolbar .ws-alignment[open] { display: flex; align-items: center; }
+  .ws-page > .ws-toolbar .ws-alignment > div { position: static; border: 0; padding: 0; background: none; }
+}

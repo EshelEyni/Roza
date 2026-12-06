@@ -235,6 +235,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const draftId = searchParams.get("draft") || "";
   const [visitedDrafts, setVisitedDrafts] = useState<string[]>([]);
   const [mobilePane, setMobilePane] = useState("draft");
+  // Sentence or Paragraph mode is open in the main editor.
+  const [focusing, setFocusing] = useState(false);
   const [audiobookHeader, setAudiobookHeader] = useState<HTMLDivElement | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [showInlineNotes, setShowInlineNotes] = useState(false);
@@ -1068,7 +1070,10 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   <h2 className="ws-main-label">{t("Main")}{mainSourceLabel && ` · ${mainSourceLabel}`}
                   </h2>
                 )}
-                {!(chapterBible && item.type === "chapters") && (
+                {!(chapterBible && item.type === "chapters") && (focusing ? (
+                  // Sentence and Paragraph mode edit the text only: the title is a small, fixed label.
+                  <h1 dir="auto" className="ws-chapter-title ws-chapter-title-focus">{item.name || labels.untitled}</h1>
+                ) : (
                   <input
                     dir="auto"
                     className="ws-chapter-title"
@@ -1078,7 +1083,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     placeholder={labels.untitled}
                     onChange={event => updateItem({ name: event.target.value })}
                   />
-                )}
+                ))}
 
                 {chapterBible && item.type === "chapters" ? (
                   <div id="ws-chapter-bible">
@@ -1105,6 +1110,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       }
                       value={text}
                       focusKey={item.type === "chapters" ? `${scope}:focus:${item.id}` : undefined}
+                      onFocusingChange={setFocusing}
                       aiEditing={chapter ? { bookId: book.id, chapterId: chapter.id, annotations: chapter.annotations, onDraft: aiDraft } : undefined}
                       readOnly={preview || !!store.recovery || !!activeDraft}
                       annotationsReadOnly={!!store.recovery || !!activeDraft}

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Reac
 import { Editor, Path, Point, PointRef, Range, RangeRef, Transforms } from "slate";
 import { HistoryEditor } from "slate-history";
 import { useSlate } from "slate-react";
-import { FiChevronLeft, FiChevronRight, FiCornerUpLeft } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiCornerUpLeft, FiX } from "react-icons/fi";
 import { readerSentenceSpans } from "../../services/readerSentenceSpans";
 import { captureEdit, rangeText, replaceEditedText } from "./aiEditing";
 import {
@@ -33,7 +33,9 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
   mode: FocusMode;
   start: FocusStart;
   storageKey?: string;
-}>(function FocusedEditing({ mode, start, storageKey }, handle) {
+  /** Back to the full text. */
+  onExit: () => void;
+}>(function FocusedEditing({ mode, start, storageKey, onExit }, handle) {
   const editor = useSlate() as ReturnType<typeof useSlate> & HistoryEditor;
   const t = useStudioTranslation();
   const { lang, dir } = useStudioLanguageAttributes();
@@ -43,6 +45,9 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
   const [confirm, setConfirm] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  // The latest key handler, read by the window listener below.
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   // Refs follow the document through every edit, undo included.
   const cursor = useRef<PointRef | null>(null);
   const marked = useRef<RangeRef | null>(null);
@@ -68,6 +73,15 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
       marked.current = null;
     };
   }, [start]);
+  useEffect(() => {
+    // Start with the cursor in the box, so typing and shortcuts work at once.
+    textarea.current?.focus({ preventScroll: true });
+    // Shortcuts work wherever focus is in the panel (a button, the box) or on the page,
+    // but never steal Ctrl+arrow word moves from other fields, notes or dialogs.
+    const listener = (event: KeyboardEvent) => onKey.current(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 2800);
@@ -234,6 +248,26 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
     },
   }));
 
+  onKey.current = (event) => {
+    if (event.defaultPrevented) return;
+    const command = focusCommand(event, rtl);
+    if (!command) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const inside = !!target && !!panel.current?.contains(target);
+    if (!inside) {
+      // Leave other fields, the notes margin and open dialogs alone.
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu']")) return;
+      if (document.querySelector("[aria-modal='true']")) return;
+    }
+    event.preventDefault();
+    if (command === "revert") {
+      if (dirty || confirm !== null) {
+        setDraft(null);
+        setConfirm(null);
+      } else onExit();
+    } else go(command === "previous" ? -1 : 1);
+  };
+
   const unit = mode === "sentence" ? t("Sentence") : t("Paragraph");
   const label = view.custom
     ? (() => {
@@ -254,7 +288,15 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
   const fieldId = "ws-focus-draft";
 
   return (
-    <section className="ws-focus" aria-label={t("Focused editing")} lang={lang} dir={dir}>
+    <section ref={panel} className="ws-focus" aria-label={t("Focused editing")} lang={lang} dir={dir}>
+      {/* No switching inside: to change mode, the writer goes back to the full text. */}
+      <div className="ws-focus-header">
+        <h2 className="ws-focus-title">{mode === "sentence" ? t("Sentence mode") : t("Paragraph mode")}</h2>
+        <button type="button" className="ws-focus-exit" onClick={onExit} title={t("Back to the full text (Esc)")}>
+          <FiX aria-hidden="true" />
+          {t("Exit")}
+        </button>
+      </div>
       <div className="ws-focus-status">
         <span className="ws-focus-position">{label}</span>
         <span className="ws-focus-progress" aria-hidden="true"><span style={{ inlineSize: `${progress}%` }} /></span>
@@ -290,21 +332,12 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
               setConfirm(null);
               setDraft({ key, value: event.target.value });
             }}
-            onKeyDown={(event) => {
-              const command = focusCommand({ ...event, isComposing: event.nativeEvent.isComposing }, rtl);
-              if (!command) return;
-              event.preventDefault();
-              if (command === "revert") {
-                setDraft(null);
-                setConfirm(null);
-              } else go(command === "previous" ? -1 : 1);
-            }}
           />
           <p className="ws-focus-hint">
             {/* Key names stay left-to-right inside Hebrew text. */}
             <kbd dir="ltr">{rtl ? "Ctrl+→ / Ctrl+←" : "Ctrl+← / Ctrl+→"}</kbd> {t("to move")} ·{" "}
             <kbd dir="ltr">Ctrl+Enter</kbd> {t("to save and go to next")} ·{" "}
-            <kbd dir="ltr">Esc</kbd> {t("to drop changes")}
+            <kbd dir="ltr">Esc</kbd> {dirty ? t("to drop changes") : t("to leave focus mode")}
           </p>
           {confirm !== null && (
             <div className="ws-focus-confirm" role="alertdialog" aria-label={t("Delete this text?")}>
@@ -329,11 +362,11 @@ export const FocusedEditing = forwardRef<FocusedEditingHandle, {
             <FiCornerUpLeft className="ws-directional-icon" aria-hidden="true" />
           </button>
           <button type="button" onClick={() => go(0)} disabled={!dirty}>{t("Save")}</button>
+          <button type="button" className="ws-primary ws-focus-next" onClick={() => go(1)} disabled={view.next === -1 && !dirty}>
+            {t("Next")}
+            <FiChevronRight className="ws-directional-icon" aria-hidden="true" />
+          </button>
         </span>
-        <button type="button" className="ws-focus-next" onClick={() => go(1)} disabled={view.next === -1 && !dirty}>
-          {t("Next")}
-          <FiChevronRight className="ws-directional-icon" aria-hidden="true" />
-        </button>
       </div>
     </section>
   );

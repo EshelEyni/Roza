@@ -11,7 +11,7 @@ import {
   screenplayStart,
 } from "./screenplay";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { createEditor, Editor, Point, Range, Text, Transforms, Node } from "slate";
+import { createEditor, Editor, Range, Text, Transforms, Node } from "slate";
 import { FocusedEditing, type FocusedEditingHandle, type FocusStart } from "./FocusedEditing";
 import { focusPoint } from "./focusedEditingSlate";
 import { parseFocusPosition, type FocusMode } from "./focusedEditingPieces";
@@ -62,24 +62,15 @@ function Toolbar({
   screenplayControls,
   aiEditing,
   focusControls,
-  focusing = false,
 }: {
   onAddNote?: () => void;
   noteCount: number;
   screenplayControls?: ReactNode;
   aiEditing?: AiEditingContext;
   focusControls?: ReactNode;
-  focusing?: boolean;
 }) {
   const t = useStudioTranslation();
   const editor = useSlate() as ReturnType<typeof useSlate> & HistoryEditor;
-  // Formatting acts on the full text; while focusing, the focus box has its own actions.
-  if (focusing)
-    return (
-      <div className="ws-toolbar" role="toolbar" aria-label={t("Text formatting")}>
-        <div className="ws-toolbar-end">{focusControls}</div>
-      </div>
-    );
   return (
     <div className="ws-toolbar" role="toolbar" aria-label={t("Text formatting")}>
       {btns.slice(0, 8).map((button) => (
@@ -175,9 +166,12 @@ export function ManuscriptEditor({
   primaryFindTarget = false,
   draftComparison,
   focusKey,
+  onFocusingChange,
 }: {
   /** Enables Focused editing; the storage key keeps the last position per chapter. */
   focusKey?: string;
+  /** Tells the page when Sentence or Paragraph mode opens or closes. */
+  onFocusingChange?: (focusing: boolean) => void;
   aiEditing?: AiEditingContext;
   audiobook?: { id: string; title: string; manuscriptId: string };
   audiobookKey?: string;
@@ -263,30 +257,27 @@ export function ManuscriptEditor({
   };
   // Like Sentence mode in the reader: marked text decides where a mode starts.
   // Sentence opens the sentence at the mark; Paragraph opens exactly the marked text.
+  // Modes start only from the full text: to change mode, the writer exits first.
   const pickFocus = (mode: FocusMode) => {
-    let point: Point;
-    let marked: Range | null = null;
-    if (focusing) {
-      const now = focusPanel.current?.prepareSwitch();
-      if (!now) return;
-      point = now.point;
-      marked = now.selection;
-      if (mode === focusMode && !marked && !(mode === "paragraph" && now.marked)) {
-        setFocusMode(null);
-        Transforms.select(editor, point);
-        returnFocus.current = true;
-        return;
-      }
-    } else {
-      const selection = editor.selection && validAnchor(editor, editor.selection) ? editor.selection : null;
-      if (selection && Range.isExpanded(selection)) marked = selection;
-      point = selection ? Range.start(selection) : rememberedPoint() ?? Editor.start(editor, []);
-    }
-    if (marked) point = Range.start(marked);
+    const selection = editor.selection && validAnchor(editor, editor.selection) ? editor.selection : null;
+    const marked = selection && Range.isExpanded(selection) ? selection : null;
+    const point = selection ? Range.start(selection) : rememberedPoint() ?? Editor.start(editor, []);
     focusStart.current = { point, marked: mode === "paragraph" ? marked : null };
     setFocusSession((session) => session + 1);
     setFocusMode(mode);
   };
+  // Saves the open edit and returns to the full text with the caret where the writer stopped.
+  const exitFocus = () => {
+    const now = focusPanel.current?.prepareSwitch();
+    if (!now) return;
+    setFocusMode(null);
+    Transforms.select(editor, now.selection ?? now.point);
+    returnFocus.current = true;
+  };
+  useEffect(() => {
+    onFocusingChange?.(focusing);
+    return () => onFocusingChange?.(false);
+  }, [focusing, onFocusingChange]);
   useEffect(() => {
     // Read mode, recovery and drafts are read-only: leave focus mode, never resume it silently.
     if (readOnly) setFocusMode(null);
@@ -464,10 +455,10 @@ export function ManuscriptEditor({
         }
       }}
     >
-      {!readOnly && (
+      {/* While focusing, the focus panel's own header holds the mode switch and Exit. */}
+      {!readOnly && !focusing && (
         <Toolbar
-          focusing={focusing}
-          focusControls={focusKey ? <FocusToggle mode={focusing ? focusMode : null} onPick={pickFocus} /> : undefined}
+          focusControls={focusKey ? <FocusToggle mode={null} onPick={pickFocus} /> : undefined}
           aiEditing={aiEditing}
           screenplayControls={
             format === "screenplay" ? <ScreenplayToolbar /> : undefined
@@ -492,7 +483,7 @@ export function ManuscriptEditor({
         </button>
       )}
       {focusing && focusStart.current ? (
-        <FocusedEditing key={focusSession} ref={focusPanel} mode={focusMode!} start={focusStart.current} storageKey={focusKey} />
+        <FocusedEditing key={focusSession} ref={focusPanel} mode={focusMode!} start={focusStart.current} storageKey={focusKey} onExit={exitFocus} />
       ) : (
       <div
         ref={findRoot}
