@@ -698,6 +698,8 @@
 }
 
 .ws-progress {
+  /* Stays at the bottom of the sidebar, even when no item list fills it. */
+  margin-top: auto;
   border-top: 1px solid var(--ws-line);
   padding: 20px 6px 0;
   display: flex;
