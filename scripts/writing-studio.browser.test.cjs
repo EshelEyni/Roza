@@ -381,6 +381,20 @@ test(
       await map.getByRole("button", { name: "Cards", exact: true }).click();
       await page.screenshot({ path: path.join(screenshots, "story-map-desktop.png") });
 
+      // The sidebar chevron hides the sidebar on every workspace, and the choice is remembered.
+      const sidebar = page.locator("#studio-navigation");
+      await page.getByRole("button", { name: "Hide sidebar", exact: true }).click();
+      await sidebar.waitFor({ state: "hidden" });
+      const restoreSidebar = page.getByRole("button", { name: "Show sidebar", exact: true });
+      assert.ok((await restoreSidebar.boundingBox()).width <= 20);
+      await page.screenshot({ path: path.join(screenshots, "story-map-sidebar-hidden.png") });
+      await page.reload();
+      await map.waitFor();
+      assert.equal(await sidebar.isVisible(), false);
+      await restoreSidebar.click();
+      await sidebar.waitFor();
+      assert.equal(await restoreSidebar.count(), 0);
+
       // Open chapter returns to writing with the unsaved context intact.
       await map.getByRole("button", { name: "Chapter 1: The house by the sea", exact: true }).click();
       await panel.getByRole("button", { name: "Open chapter", exact: true }).click();

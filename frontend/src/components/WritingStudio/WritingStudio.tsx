@@ -1,5 +1,5 @@
 import { StudioLanguage, studioTranslator, useStudioTranslation } from "./studioLanguage";
-import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiEdit3 } from "react-icons/fi";
+import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3 } from "react-icons/fi";
 import { DraftPane } from "./DraftPane";
 import { createChapterDraft, changeChapterDraft, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft } from "./chapterDrafts";
 import { Chapter, ChapterAnnotation } from "../../../../shared/types/books";
@@ -250,6 +250,14 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const [goalInput, setGoalInput] = useState<string | null>(null);
   const goal = store.wordGoal;
   const [size, setSize] = useState(() => preference("roza:studio:font", "20"));
+  // Desktop only: on small screens the sidebar is already a drawer.
+  const [sidebarHidden, setSidebarHidden] = useState(
+    () => preference("roza:studio:sidebar", "shown") === "hidden",
+  );
+  function showSidebar(show: boolean) {
+    setSidebarHidden(!show);
+    remember("roza:studio:sidebar", show ? "shown" : "hidden");
+  }
   const optionsDialog = useRef<HTMLDialogElement>(null);
   const pdfDialog = useRef<HTMLDialogElement>(null);
   const pdfDialogTitle = useId();
@@ -949,7 +957,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         <h2 id={pdfDialogTitle}>{t("PDF download started")}</h2>
         <progress aria-label={t("Preparing your PDF")} />
       </dialog>
-      <div className={`ws-layout ${preview && item && !storyMap && !tasks ? "ws-reading" : ""}`}>
+      <div className={`ws-layout ${preview && item && !storyMap && !tasks ? "ws-reading" : ""} ${sidebarHidden ? "ws-sidebar-hidden" : ""}`}>
         <button
           className="ws-mobile-nav"
           onClick={() => setDrawer(!drawer)}
@@ -963,6 +971,17 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               : t("Choose a workspace")}
           </span>
         </button>
+        {sidebarHidden && (
+          <button
+            type="button"
+            className="ws-sidebar-restore"
+            onClick={() => showSidebar(true)}
+            aria-label={t("Show sidebar")}
+            title={t("Show sidebar")}
+          >
+            <FiChevronRight aria-hidden="true" />
+          </button>
+        )}
         <aside
           id="studio-navigation"
           className={`ws-sidebar ${drawer ? "ws-drawer-open" : ""}`}
@@ -970,6 +989,15 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         >
           <div className="ws-sidebar-top">
             <span className="ws-eyebrow">{t("YOUR MANUSCRIPT")}</span>
+            <button
+              type="button"
+              className="ws-sidebar-hide"
+              onClick={() => showSidebar(false)}
+              aria-label={t("Hide sidebar")}
+              title={t("Hide sidebar")}
+            >
+              <FiChevronLeft aria-hidden="true" />
+            </button>
             <button
               className="ws-drawer-close"
               onClick={() => setDrawer(false)}

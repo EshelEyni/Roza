@@ -639,6 +639,45 @@
   padding: 0 6px;
 }
 
+/* The chevron hides the sidebar; a thin strip brings it back (like the app header). */
+.ws .ws-sidebar-hide,
+.ws .ws-sidebar-restore {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--ws-muted);
+  background: transparent;
+}
+.ws .ws-sidebar-hide {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  font-size: 18px;
+}
+.ws .ws-sidebar-restore {
+  flex: none;
+  width: 14px;
+  border-radius: 0;
+  border-inline-end: 1px solid var(--ws-line);
+  background: var(--ws-paper);
+  font-size: 13px;
+  opacity: 0.7;
+}
+.ws .ws-sidebar-hide:hover,
+.ws .ws-sidebar-restore:hover {
+  color: var(--ws-ink);
+  background: var(--ws-soft);
+}
+.ws .ws-sidebar-restore:hover,
+.ws .ws-sidebar-restore:focus-visible { opacity: 1; }
+.ws .ws-sidebar-restore:focus-visible { outline-offset: -3px; }
+.ws-sidebar-hide svg:dir(rtl),
+.ws-sidebar-restore svg:dir(rtl) { transform: scaleX(-1); }
+.ws-sidebar-hidden > .ws-sidebar,
+.ws-reading > .ws-sidebar-restore { display: none; }
+@media (pointer: coarse) { .ws .ws-sidebar-restore { width: 20px; font-size: 15px; } }
+
 .ws-sidebar select {
   font-weight: 600;
   background: transparent;
@@ -1274,6 +1313,12 @@ dialog.ws-options-dialog .ws-options p {
     display: none;
   }
 
+  .ws .ws-sidebar-hide,
+  .ws .ws-sidebar-restore {
+    display: none;
+  }
+
+  .ws-sidebar-hidden > .ws-sidebar.ws-drawer-open,
   .ws-sidebar.ws-drawer-open {
     display: flex;
     position: absolute;
