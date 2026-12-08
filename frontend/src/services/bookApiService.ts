@@ -92,6 +92,18 @@ function getById(id: string): Promise<Book> {
     (await readOfflineBooks("studio", userId))?.find(entry => entry.summary.id === id)?.book);
 }
 
+/** The server's current version of the book. Writing Studio compares it with its own. */
+async function getVersion(id: string, signal?: AbortSignal): Promise<string> {
+  const { data } = await axios.get<JsendResponse<{ id: string; updatedAt: string }>>(
+    `/api/${baseUrl}/${id}/version`,
+    { withCredentials: true, signal },
+  );
+  return handleServerResponseData(data).updatedAt;
+}
+
+/** The latest book from the server. Unlike getById, it never falls back to an offline copy. */
+const getLatest = (id: string, signal?: AbortSignal) => fetchBook(id, signal);
+
 export async function refreshOfflineStudio(userId: string, signal: AbortSignal) {
   const previous = await readOfflineBooks("studio", userId);
   const { manuscripts } = await fetchManuscripts("", "recent", "all", 0, signal);
@@ -152,4 +164,4 @@ async function archive(id: string): Promise<void> {
   }
 }
 
-export default { query, queryManuscripts, getWritingStats, getById, add, update, archive };
+export default { query, queryManuscripts, getWritingStats, getById, getVersion, getLatest, add, update, archive };

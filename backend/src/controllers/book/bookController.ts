@@ -139,6 +139,22 @@ const getBookById = asyncErrorCatcher(async (req: Request, res: Response, next: 
   });
 });
 
+/**
+ * The book's version only. Writing Studio polls it to learn when the book changed
+ * elsewhere, such as an approval in the Staging Room, without loading the whole book.
+ */
+const getBookVersion = asyncErrorCatcher(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const loggedInUserId = getLoggedInUserIdFromReq();
+  if (!loggedInUserId) throw new AppError("User not logged in", 401);
+  const book = (await BookModel.collection.findOne(
+    { _id: new Types.ObjectId(id), userId: new Types.ObjectId(loggedInUserId), isArchived: { $ne: true } },
+    { projection: { updatedAt: 1 } },
+  )) as { updatedAt?: Date } | null;
+  if (!book) throw new AppError(`No book was found with the id: ${id}`, 404);
+  res.json({ status: "success", data: { id, updatedAt: new Date(book.updatedAt ?? 0).toISOString() } });
+});
+
 const addBook = asyncErrorCatcher(async (req: Request, res: Response, next: NextFunction) => {
   const loggedInUserId = getLoggedInUserIdFromReq();
   validateWordGoal(req.body.wordGoal);
@@ -255,4 +271,4 @@ function validateWordGoal(value: unknown) {
     throw new AppError("Manuscript word goal must be a whole number from 1 to 10,000,000.", 400);
 }
 
-export { getBooks, getManuscripts, getWritingStats, getBookById, addBook, updateBook };
+export { getBooks, getManuscripts, getWritingStats, getBookById, getBookVersion, addBook, updateBook };
