@@ -2,6 +2,10 @@
 
 Roza is a web app for writing and organizing books, keeping reading reviews, and collecting references. It combines a rich text writing workspace with structured book planning and supports English and Hebrew, including right-to-left layouts.
 
+[![Roza demo video: the Reading Room](https://res.cloudinary.com/dng9sfzqt/video/upload/so_3,w_1200/v1796226681/Roza_Reading_Room_kpbqnb.jpg)](https://res.cloudinary.com/dng9sfzqt/video/upload/v1796226681/Roza_Reading_Room_kpbqnb.mp4)
+
+*Click the image to watch the demo video.*
+
 ## Contents
 
 - [Features](#features)
