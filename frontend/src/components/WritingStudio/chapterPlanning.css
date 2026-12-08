@@ -74,23 +74,13 @@
 .cp-link-heading {
   justify-content: space-between;
 }
-.cp-related,
-.cp-badges {
+.cp-related {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 .cp-related button {
   font-size: 12px;
-}
-.cp-badges {
-  font-size: 11px;
-  margin-block: 0.6rem;
-}
-.cp-badges span {
-  border: 1px solid var(--ws-line);
-  border-radius: 20px;
-  padding: 0.2rem 0.5rem;
 }
 .cp-filter {
   display: flex;

@@ -298,3 +298,14 @@ test("version menus use localized draft counts and keep author-supplied draft na
   assert.equal(he("{0} drafts", 2), "2 טיוטות");
   assert.equal(draftDisplayName({ name: "My first draft" }, he("Main backup")), "My first draft");
 });
+
+test("story map flags the longest silence between a thread's first and last chapter", () => {
+  const { findLongestGap } = require("../frontend/src/components/WritingStudio/storyMapModel.ts");
+  const at = (...chapters) => Array.from({ length: 12 }, (_, i) => chapters.includes(i));
+  assert.deepEqual(findLongestGap(at(1, 8), 4), { from: 2, to: 7 });
+  assert.equal(findLongestGap(at(1, 4, 7), 4), null);
+  // Starting late or ending early is not a silence.
+  assert.equal(findLongestGap(at(9, 10), 4), null);
+  assert.equal(findLongestGap(at(0), 4), null);
+  assert.deepEqual(findLongestGap(at(0, 5, 11), 4), { from: 6, to: 10 });
+});

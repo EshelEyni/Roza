@@ -7,7 +7,7 @@ async function chooseWorkspace(page, name) {
 }
 async function toggleOverview(page) {
   const current = await page.getByRole("combobox", { name: "Manuscript category", includeHidden: true }).innerText();
-  await chooseWorkspace(page, current.includes("Chapter Overview") ? "Chapters" : "Chapter Overview");
+  await chooseWorkspace(page, current.includes("Story Map") ? "Chapters" : "Story Map");
 }
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -376,17 +376,10 @@ test(
       await page.getByRole('dialog',{name:'Link existing characters',exact:true}).getByRole('checkbox',{name:'Mara',exact:true}).check();
       await page.getByRole('dialog',{name:'Link existing characters',exact:true}).getByRole('button',{name:'Done',exact:true}).click();
       await page.locator('.ws-chapters').getByRole('button',{name:/The house by the sea/}).click();
-      await chooseWorkspace(page,'Chapter Overview');
-      await page.getByRole('button',{name:'Preview The house by the sea',exact:true}).click();
-      const preview=page.getByRole('dialog',{name:'Chapter reading preview'});
-      const inspector=preview.locator('.cp-inspector');await inspector.locator(':scope > summary').click();
-      await inspector.locator('details > summary').filter({hasText:/^Tasks/}).click();
-      await inspector.getByLabel('Complete Research the harbour').uncheck();
-      await preview.getByRole('button',{name:'Done',exact:true}).click();
-      await page.getByRole('button',{name:/All changes saved|Unsaved changes|Saving…/}).first().click();
-      await page.getByRole('button',{name:'All changes saved',exact:true}).waitFor();
-      await page.getByLabel('Filter chapter planning').selectOption('characters:'+mara.id);
-      assert.equal(await page.locator('.ws-board-card').count(),2);
+      await chooseWorkspace(page,'Story Map');
+      const map=page.getByRole('region',{name:'Story map'});
+      await map.locator('.sm-lane-label').filter({hasText:'Mara'}).click();
+      assert.match(await map.locator('.sm-panel').innerText(),/Character · read the thread[\s\S]*An unopened letter/);
       await page.setViewportSize({width:768,height:1024});await page.screenshot({path:path.join(screenshots,'planning-tablet.png')});
       await page.setViewportSize({width:390,height:844});await chooseWorkspace(page,'Chapters');
       await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();

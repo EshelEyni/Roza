@@ -18,49 +18,6 @@ import { newId } from "./manuscript";
 import { emptyBoard, uid } from "./taskBoardModel";
 import "./chapterPlanning.css";
 
-export function PlanningBadges({
-  book,
-  chapter,
-}: {
-  book: Book;
-  chapter: Chapter;
-}) {
-  const t = useStudioTranslation();
-  const tasks = chapterTasks(book, chapter.id);
-  return (
-    <div className="cp-badges">
-      {!!tasks.length && (
-        <span>
-          {tasks.filter(t => t.completed).length}/{tasks.length}{" " + t("completed")}</span>
-      )}
-      {(chapter.planning?.themes || []).slice(0, 3).map(link => {
-        const theme = book.themes.find(
-          t => t.id === link.entityId && !t.isArchived,
-        );
-        return (
-          theme && (
-            <span
-              key={theme.id}
-              style={{ borderColor: theme.color }}
-              dir="auto"
-            >
-              {theme.name}
-            </span>
-          )
-        );
-      })}
-      {(chapter.planning?.themes.length || 0) > 3 && (
-        <span>+{chapter.planning!.themes.length - 3}{" " + t("themes")}</span>
-      )}
-      {!!chapter.planning?.plotlines.length && (
-        <span>{chapter.planning.plotlines.length}{" " + t("plotlines")}</span>
-      )}
-      {!!chapter.planning?.characters.length && (
-        <span>{chapter.planning.characters.length}{" " + t("characters")}</span>
-      )}
-    </div>
-  );
-}
 export type PlanningNavigation = {
   onChapter: (id: string) => void;
   onEntity: (kind: StoryKind, id: string) => void;

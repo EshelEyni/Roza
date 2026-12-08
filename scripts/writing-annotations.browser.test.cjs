@@ -220,7 +220,7 @@ async function runAnnotations(exactSelectionOnly) {
       await categoryMenu.click();
       const categoryOptions = page.getByRole('listbox', {name:'Manuscript categories'});
       assert.equal(await categoryOptions.evaluate(node => getComputedStyle(node).backgroundColor), await categoryMenu.evaluate(node => getComputedStyle(node).backgroundColor));
-      // Chapter Overview precedes Characters.
+      // Story Map precedes Characters.
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
