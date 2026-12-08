@@ -12,6 +12,7 @@ import { SaveStatus } from "./SaveStatus";
 import { CategorySelect } from "./CategorySelect";
 import {
   sectionLabel,
+  studioSectionAliases,
   studioSections,
   StudioSection,
 } from "./studioNavigation";
@@ -47,7 +48,7 @@ import {
   words,
 } from "./manuscript";
 import { ManuscriptEditor } from "./ManuscriptEditor";
-import { ChapterOverview } from "./ChapterOverview";
+import { StoryMap } from "./StoryMap";
 import "./writingStudio.css";
 import { TaskBoardView } from "./TaskBoard";
 import { setAppHeaderHidden, useAppHeaderHidden, useAppHeaderNavigationGuard } from "../App/appHeaderVisibility";
@@ -155,14 +156,15 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     urlParams.current = next;
     setSearchParams(next, { replace, preventScrollReset: true });
   }
-  const requested =
+  const rawRequested =
     searchParams.get("workspace") || params.dataItemType || "chapters";
+  const requested = studioSectionAliases[rawRequested] || rawRequested;
   const section: StudioSection = studioSections.includes(
     requested as StudioSection,
   )
     ? (requested as StudioSection)
     : "chapters";
-  const overview = section === "overview";
+  const storyMap = section === "story-map";
   const tasks = section === "tasks";
   const [taskTarget, setTaskTarget] = useState("");
   const [taskChapterTarget, setTaskChapterTarget] = useState<string>();
@@ -185,7 +187,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     },
   };
   const category: BooKDataItemType =
-    overview || tasks ? "chapters" : (section as BooKDataItemType);
+    storyMap || tasks ? "chapters" : (section as BooKDataItemType);
   const [selection, setSelection] = useState<
     Partial<Record<BooKDataItemType, string>>
   >(() => {
@@ -293,6 +295,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const sentenceForeground = sentenceTextColor || markForeground(sentenceColor);
   const [formatChapter, setFormatChapter] = useState<string | null>(null);
   const [restoreKey, setRestoreKey] = useState(0);
+  // The Story Map edits summaries and links while the chapter stays mounted.
+  // Remount the Chapter Bible after each visit so it shows those edits.
+  const [storyMapVisits, setStoryMapVisits] = useState(0);
+  useEffect(() => {
+    if (storyMap) return () => setStoryMapVisits(n => n + 1);
+  }, [storyMap]);
   const [removed, setRemoved] = useState<BookDataItem[]>([]);
   const labels = studioItemLabels(category, language);
   const lastRemoved = removed[removed.length - 1];
@@ -303,7 +311,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       .toLocaleLowerCase()
       .includes(search.toLocaleLowerCase()),
   );
-  const chapter = !overview && !tasks && item?.type === "chapters" ? item : undefined;
+  const chapter = !storyMap && !tasks && item?.type === "chapters" ? item : undefined;
   const activeDraft = chapter?.drafts?.find(d => d.id === draftId);
   const drafts = chapter?.drafts?.filter(draft => !isMainBackup(draft)) ?? [];
   const mainBackups = chapter?.drafts?.filter(isMainBackup).reverse() ?? [];
@@ -372,7 +380,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const text = item ? ("text" in item ? item.text : item.description) : [];
   const chapterText = category === "chapters" ? plainText(text).trim() : "";
   const chapterLineCount = chapterText ? chapterText.split(/\r\n?|\n/).length : 0;
-  const pageControls = !!item && !overview && !tasks;
+  const pageControls = !!item && !storyMap && !tasks;
   const isChapter = item?.type === "chapters";
   const tab = searchParams.get("tab");
   const view = tab === "read" ? "read" : isChapter && (tab === "summary" || tab === "bible") ? "bible" : "write";
@@ -468,7 +476,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   }, [selected, category]);
 
   function select(id: string) {
-    if (overview || tasks) changeSection("chapters", id);
+    if (storyMap || tasks) changeSection("chapters", id);
     else setSelected(id);
     setDrawer(false);
     if (category === "chapters") remember(`${scope}:chapter`, id);
@@ -941,7 +949,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         <h2 id={pdfDialogTitle}>{t("PDF download started")}</h2>
         <progress aria-label={t("Preparing your PDF")} />
       </dialog>
-      <div className={`ws-layout ${preview && item && !overview && !tasks ? "ws-reading" : ""}`}>
+      <div className={`ws-layout ${preview && item && !storyMap && !tasks ? "ws-reading" : ""}`}>
         <button
           className="ws-mobile-nav"
           onClick={() => setDrawer(!drawer)}
@@ -950,7 +958,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         >
           ☰ {t(sectionLabel(section))}{" "}
           <span>
-            {!overview && !tasks && item
+            {!storyMap && !tasks && item
               ? itemName(item, items.indexOf(item))
               : t("Choose a workspace")}
           </span>
@@ -975,7 +983,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             options={studioSections}
             onChange={changeSection}
           />
-          {!overview && !tasks && (
+          {!storyMap && !tasks && (
             <>
               <input
                 type="search"
@@ -1034,18 +1042,14 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               {Math.round((total / goal) * 100)}{t("% of your manuscript goal")}</small>
           </div>
         </aside>
-        {overview && (
-          <ChapterOverview
+        {storyMap && (
+          <StoryMap
             book={book}
             store={store}
             planningNavigation={planningNavigation}
-            selected={selected}
             onOpenChapter={chapterId => {
               setSelection(current => ({ ...current, chapters: chapterId }));
               changeSection("chapters", chapterId);
-            }}
-            onChapterEdited={chapterId => {
-              if (chapterId === selected) setRestoreKey(n => n + 1);
             }}
           />
         )}
@@ -1057,7 +1061,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         <section
           className="ws-writing"
           aria-label={t("Writing workspace")}
-          style={overview || tasks ? { display: "none" } : undefined}
+          style={storyMap || tasks ? { display: "none" } : undefined}
         >
           {item ? (
             <>
@@ -1088,7 +1092,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                 {chapterBible && item.type === "chapters" ? (
                   <div id="ws-chapter-bible">
                     <ChapterPlanning
-                      key={`bible:${item.id}:${restoreKey}`}
+                      key={`bible:${item.id}:${restoreKey}:${storyMapVisits}`}
                       page
                       activeTab={bibleTab}
                       onTabChange={setBibleTab}

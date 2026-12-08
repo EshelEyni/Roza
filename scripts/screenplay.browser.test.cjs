@@ -15,7 +15,7 @@ async function toggleOverview(page) {
     .innerText();
   await chooseWorkspace(
     page,
-    current.includes("Chapter Overview") ? "Chapters" : "Chapter Overview",
+    current.includes("Story Map") ? "Chapters" : "Story Map",
   );
 }
 const { test } = require("node:test");

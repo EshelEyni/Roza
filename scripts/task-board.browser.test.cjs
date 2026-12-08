@@ -7,7 +7,7 @@ async function chooseWorkspace(page, name) {
 }
 async function toggleOverview(page) {
   const current = await page.getByRole("combobox", { name: "Manuscript category", includeHidden: true }).innerText();
-  await chooseWorkspace(page, current.includes("Chapter Overview") ? "Chapters" : "Chapter Overview");
+  await chooseWorkspace(page, current.includes("Story Map") ? "Chapters" : "Story Map");
 }
 const { test } = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,16 +1,20 @@
 import type { BooKDataItemType } from "../../../../shared/types/books";
 
-export type StudioSection = BooKDataItemType | "overview" | "tasks";
+export type StudioSection = BooKDataItemType | "story-map" | "tasks";
 export const studioSections: StudioSection[] = [
   "chapters",
-  "overview",
+  "story-map",
   "characters",
   "plotlines",
   "themes",
   "notes",
   "tasks",
 ];
+/** Old links to the removed Chapter Overview open the Story Map. */
+export const studioSectionAliases: Record<string, StudioSection> = {
+  overview: "story-map",
+};
 export const sectionLabel = (value: StudioSection) =>
-  value === "overview"
-    ? "Chapter Overview"
+  value === "story-map"
+    ? "Story Map"
     : value[0].toUpperCase() + value.slice(1);

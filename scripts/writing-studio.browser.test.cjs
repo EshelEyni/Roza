@@ -7,7 +7,7 @@ async function chooseWorkspace(page, name) {
 }
 async function toggleOverview(page) {
   const current = await page.getByRole("combobox", { name: "Manuscript category", includeHidden: true }).innerText();
-  await chooseWorkspace(page, current.includes("Chapter Overview") ? "Chapters" : "Chapter Overview");
+  await chooseWorkspace(page, current.includes("Story Map") ? "Chapters" : "Story Map");
 }
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -36,7 +36,16 @@ const initial = {
   filterBy: "chapters",
   characters: [],
   themes: [],
-  plotlines: [],
+  plotlines: [
+    {
+      id: "555555555555555555555555",
+      bookId: "222222222222222222222222",
+      type: "plotlines",
+      name: "The letter",
+      color: "#2e6688",
+      description: paragraph("Will Mara open the letter?"),
+    },
+  ],
   notes: [],
   chapters: [
     {
@@ -47,6 +56,11 @@ const initial = {
       description: paragraph(
         "A homecoming. Late autumn. The letter is still unopened.",
       ),
+      planning: {
+        themes: [],
+        plotlines: [{ entityId: "555555555555555555555555", note: "Mara leaves the letter unopened." }],
+        characters: [],
+      },
       text: paragraph(
         "When Mara returned to the coast, the house was exactly as she remembered it. The windows held the pale afternoon light, and somewhere beyond the garden wall, the sea kept its own time.\n\nShe set her suitcase beside the door. For a moment, she let herself believe that nothing had changed.",
       ),
@@ -279,15 +293,15 @@ test(
       const selector = page.getByRole("combobox", { name: "Manuscript category", includeHidden: true });
       await selector.click();
       assert.deepEqual(await page.getByRole("listbox").getByRole("option").allTextContents(),
-        ["Chapters✓", "Chapter Overview", "Characters", "Plotlines", "Themes", "Notes", "Tasks"]);
+        ["Chapters✓", "Story Map", "Characters", "Plotlines", "Themes", "Notes", "Tasks"]);
       await page.keyboard.press("Escape");
-      for (const name of ["Characters", "Plotlines", "Themes", "Notes", "Tasks", "Chapter Overview", "Chapters"]) {
+      for (const name of ["Characters", "Plotlines", "Themes", "Notes", "Tasks", "Story Map", "Chapters"]) {
         await chooseWorkspace(page, name);
         assert.ok((await selector.innerText()).includes(name));
         await selector.click();
         assert.equal(await page.getByRole("option", { name, exact: true }).getAttribute("aria-selected"), "true");
         await page.keyboard.press("Escape");
-        if (["Tasks", "Chapter Overview"].includes(name)) {
+        if (["Tasks", "Story Map"].includes(name)) {
           assert.equal(await page.locator(".ws-chapters").count(), 0);
         }
       }
@@ -301,254 +315,77 @@ test(
       await chooseWorkspace(page, "Chapters");
       assert.equal(await page.getByRole("button", { name: "Open chapter overview" }).count(), 0);
       assert.equal(await page.locator(".ws-task-entry").count(), 0);
-      // The overview keeps the current editor instance and uses the same save queue.
+      // The story map keeps the current editor instance and uses the same save queue.
       await editor.fill("Unsaved overview context.");
       await toggleOverview(page);
-      const board = page.getByRole("region", { name: "Chapter overview" });
-      await board.waitFor();
-      assert.equal(await board.locator(".ws-board-card").count(), 2);
-      const firstCard = board.locator('.ws-board-card').first();
-      await firstCard.locator('.ws-card-summary').hover();
-      await page.waitForTimeout(650);
-      assert.equal(await page.getByRole('tooltip').count(), 0);
-      assert.equal(await firstCard.locator('.ws-card-summary').innerText(), initial.chapters[0].description[0].children[0].text);
-      if (process.env.CARD_SCROLL_ONLY === '1') {
-        const summaryArea = firstCard.locator('.ws-card-summary');
-        const before = await firstCard.boundingBox();
-        const titleBefore = await firstCard.locator('.ws-card-preview').boundingBox();
-        const actionsBefore = await firstCard.locator('.ws-card-bottom').boundingBox();
-        assert.equal(await summaryArea.evaluate(node => node.scrollHeight > node.clientHeight), true);
-        assert.equal(await board.locator('.ws-board-card').nth(1).locator('.ws-card-summary').evaluate(node => node.scrollHeight <= node.clientHeight), true);
-        await summaryArea.hover();
-        await page.mouse.wheel(0, 450);
-        await page.waitForTimeout(200);
-        assert.ok(await summaryArea.evaluate(node => node.scrollTop) > 0);
-        assert.deepEqual(await firstCard.boundingBox(), before);
-        assert.deepEqual(await firstCard.locator('.ws-card-preview').boundingBox(), titleBefore);
-        assert.deepEqual(await firstCard.locator('.ws-card-bottom').boundingBox(), actionsBefore);
-        assert.equal(await board.locator('.is-dragging').count(), 0);
-        assert.equal(await summaryArea.evaluate(node => node.scrollWidth <= node.clientWidth), true);
-        await summaryArea.evaluate(node => { const range = document.createRange(); range.selectNodeContents(node); const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range); });
-        assert.match(await page.evaluate(() => window.getSelection().toString()), /complete chapter summary/);
-        const heights = await board.locator('.ws-board-card').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
-        assert.equal(heights[0], heights[1]);
-        const handle = board.getByRole('button', { name: 'Reorder An unopened letter', exact: true });
-        await handle.focus();
-        await page.keyboard.press('Space');
-        await page.waitForFunction(() => !!document.querySelector('.is-dragging'));
-        await page.keyboard.press('ArrowLeft');
-        await page.waitForTimeout(300);
-        await page.keyboard.press('Space');
-        await page.waitForFunction(() => document.querySelector('.ws-board-card h2')?.textContent === 'An unopened letter');
-        await page.setViewportSize({ width: 390, height: 844 });
-        const mobileSummary = board.locator('.ws-card-summary').nth(1);
-        await mobileSummary.scrollIntoViewIfNeeded();
-        await mobileSummary.evaluate(node => { node.scrollTop = 100; });
-        assert.ok(await mobileSummary.evaluate(node => node.scrollTop) > 0);
-        assert.equal(await mobileSummary.evaluate(node => getComputedStyle(node).touchAction), 'pan-y');
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        return;
-      }
-      await firstCard.getByRole('button', { name: 'Edit chapter', exact: true }).click();
-      const chapterModal = page.getByRole('dialog', { name: 'Edit chapter', exact: true });
-      await chapterModal.waitFor();
-      await chapterModal.getByRole('textbox', { name: 'Chapter manuscript', exact: true }).fill('Modal chapter revision.');
-      await page.screenshot({ path: path.join(screenshots, 'chapter-edit-modal.png') });
-      await chapterModal.getByRole('button', { name: 'Done', exact: true }).click();
-      await page.getByRole('button', { name: 'All changes saved' }).waitFor();
-      assert.equal(saved.chapters[0].text[0].children[0].text, 'Modal chapter revision.');
-      assert.equal(await editor.innerText(), 'Modal chapter revision.');
-      assert.equal(await board.isVisible(), true);
-      await firstCard.getByRole('button', { name: 'Edit chapter', exact: true }).click();
-      await chapterModal.getByRole('textbox', { name: 'Chapter manuscript', exact: true }).fill('Unsaved overview context.');
-      await chapterModal.getByRole('button', { name: 'Done', exact: true }).click();
-      const overviewToggle = page.getByRole('combobox', { name: 'Manuscript category' });
-      assert.match(await overviewToggle.innerText(), /Chapter Overview/);
-      const cards = await board.locator('.ws-board-card').evaluateAll(nodes => nodes.map(node => {
-        const rect = node.getBoundingClientRect(); return { x: rect.x, y: rect.y, width: rect.width };
-      }));
-      assert.ok(cards[0].width >= 280 && cards[0].width <= 400);
-      assert.equal(cards[0].y, cards[1].y);
-      assert.ok(cards[1].x > cards[0].x);
+      const map = page.getByRole("region", { name: "Story map" });
+      await map.waitFor();
+      const chapterHeads = map.locator(".sm-chapter");
+      assert.equal(await chapterHeads.count(), 2);
+      assert.match(await chapterHeads.first().innerText(), /The house by the sea[\s\S]*A homecoming/);
+      assert.match(await chapterHeads.nth(1).innerText(), /No summary yet/);
+      await map.getByRole("button", { name: "The letter in chapter 1: Mara leaves the letter unopened.", exact: true }).waitFor();
       await toggleOverview(page);
-      assert.match(await overviewToggle.innerText(), /Chapters/);
-      assert.equal(await editor.innerText(), 'Unsaved overview context.');
+      assert.equal(await editor.innerText(), "Unsaved overview context.");
       await toggleOverview(page);
-      await board
-        .getByRole("button", { name: "Preview The house by the sea" })
-        .click();
-      await page.getByRole("dialog").waitFor();
-      assert.match(
-        await page.locator(".ws-chapter-reading").innerText(),
-        /Unsaved overview context/,
-      );
-      const previewDialog = page.getByRole('dialog');
-      await previewDialog.getByText('Chapter 1 of 2 · Reading preview').waitFor();
-      assert.equal(await previewDialog.getByRole('button', { name: '← Previous', exact: true }).isDisabled(), true);
-      await previewDialog.getByRole('button', { name: 'Edit Summary', exact: true }).click();
-      const inlineSummary = previewDialog.getByRole('textbox', { name: 'Chapter summary', exact: true });
-      await inlineSummary.fill('Reviewed in preview.\nA second line.');
-      await inlineSummary.press('ArrowRight');
-      await inlineSummary.press('Escape');
-      assert.equal(await previewDialog.isVisible(), true);
-      await previewDialog.getByRole('button', { name: 'Back to preview' }).click();
-      await previewDialog.getByText('Chapter 1 of 2 · Reading preview').waitFor();
-      await previewDialog.getByRole('button', { name: 'Next →', exact: true }).click();
-      await previewDialog.getByText('Chapter 2 of 2 · Reading preview').waitFor();
-      assert.equal(await previewDialog.getByRole('button', { name: 'Next →', exact: true }).isDisabled(), true);
-      await page.keyboard.press('ArrowLeft');
-      await previewDialog.getByText('Chapter 1 of 2 · Reading preview').waitFor();
-      assert.match(await previewDialog.locator('.ws-preview-summary').innerText(), /Reviewed in preview/);
-      assert.equal(await previewDialog.locator('.ws-chapter-reading').evaluate(node => node.scrollTop), 0);
-      await page.getByRole('button', { name: 'All changes saved' }).waitFor();
-      assert.equal(saved.chapters[0].description.map(node => node.children.map(leaf => leaf.text).join('')).join('\n'), 'Reviewed in preview.\nA second line.');
-      await page.keyboard.press('ArrowRight');
-      assert.match(
-        await page.locator(".ws-chapter-reading").innerText(),
-        /twenty years/,
-      );
-      await page.keyboard.press("Escape");
-      await board
-        .getByRole("button", { name: "Add summary", exact: true })
-        .click();
-      await page
-        .getByRole("textbox", { name: "Chapter summary", exact: true })
-        .fill("The letter changes everything.");
-      await page.getByRole("button", { name: "Done", exact: true }).click();
+
+      // A cell adds a beat; the beat note saves with the book.
+      await map.getByRole("button", { name: "The letter is not in chapter 2", exact: true }).click();
+      const panel = map.locator(".sm-panel");
+      await panel.getByRole("button", { name: "Add to this chapter", exact: true }).click();
+      const beat = panel.getByRole("textbox", { name: "What happens to this thread in this chapter?" });
+      await beat.fill("Mara opens the letter.");
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
-      if (process.env.PREVIEW_ACTIONS_ONLY === '1') {
-        await board.getByRole('button', { name: 'Preview An unopened letter' }).click();
-        const footer = page.getByRole('dialog').locator('footer');
-        assert.deepEqual(await footer.locator('button').allTextContents(), ['← Previous', 'Next →', 'Edit Summary', 'Edit chapter', 'Done']);
-        assert.equal(await page.getByRole('dialog').locator('.ws-preview-summary').getByRole('button', { name: 'Edit Summary', exact: true }).count(), 0);
-        await footer.getByRole('link', { name: 'Open in Chapters' }).click();
-        assert.equal(await page.getByRole('dialog').isVisible(), false);
-        assert.match(await page.getByRole('combobox', { name: 'Manuscript category', includeHidden: true }).innerText(), /^Chapters/);
-        assert.match(await editor.innerText(), /twenty years/);
-        return;
-      }
-      if (process.env.PREVIEW_ONLY === '1') {
-        await page.reload();
-        await toggleOverview(page);
-        await page.getByRole('button', { name: 'Preview The house by the sea' }).click();
-        assert.match(await page.locator('.ws-preview-summary').innerText(), /Reviewed in preview/);
-        await page.getByRole('dialog').getByRole('button', { name: 'Next →', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Edit Summary', exact: true }).click();
-        await page.getByRole('dialog').getByRole('textbox', { name: 'Chapter summary', exact: true }).fill('Mobile review.');
-        await page.setViewportSize({ width: 390, height: 844 });
-        const bounds = await page.getByRole('dialog').boundingBox();
-        assert.ok(bounds.width <= 390 && bounds.height <= 844);
-        assert.equal(await page.getByRole('dialog').evaluate(node => node.scrollHeight <= node.clientHeight), true);
-        await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click();
-        await page.getByRole('button', { name: 'All changes saved' }).waitFor();
-        assert.equal(saved.chapters[1].description[0].children[0].text, 'Mobile review.');
-        return;
-      }
-      // Keyboard drag is available from each handle.
-      const handle = board.getByRole("button", {
-        name: "Reorder An unopened letter",
-        exact: true,
-      });
-      await handle.focus();
-      await page.keyboard.press("Space");
-      await page.waitForFunction(
-        () => !!document.querySelector(".is-dragging"),
-      );
-      // Let the drag sensor finish measuring the grid before moving.
-      await page.waitForTimeout(100);
-      await page.keyboard.press("ArrowLeft");
-      await page.waitForTimeout(300);
-      await page.keyboard.press("Space");
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".ws-board-card h2")?.textContent ===
-          "An unopened letter",
-      );
+      assert.deepEqual(saved.chapters[1].planning.plotlines, [{ entityId: "555555555555555555555555", note: "Mara opens the letter." }]);
+      await map.getByRole("button", { name: "The letter in chapter 2: Mara opens the letter.", exact: true }).waitFor();
+
+      // A row name opens the whole thread in order.
+      const laneLabel = map.locator(".sm-lane-label").filter({ hasText: "The letter" });
+      await laneLabel.click();
+      assert.equal(await laneLabel.getAttribute("aria-pressed"), "true");
+      assert.match(await panel.innerText(), /read the thread[\s\S]*Mara leaves the letter unopened[\s\S]*Mara opens the letter/);
+      await panel.getByRole("button", { name: "Close", exact: true }).click();
+      assert.match(await panel.innerText(), /Needs attention/);
+
+      // The chapter panel edits the summary and the chapter order.
+      await map.getByRole("button", { name: "Chapter 2: An unopened letter", exact: true }).click();
+      await panel.getByRole("button", { name: "Add summary", exact: true }).click();
+      await panel.getByRole("textbox", { name: "Chapter summary", exact: true }).fill("The letter changes everything.");
+      await panel.getByRole("button", { name: "Done", exact: true }).click();
+      await page.getByRole("button", { name: "All changes saved" }).waitFor();
+      assert.equal(saved.chapters[1].description[0].children[0].text, "The letter changes everything.");
+      assert.match(await chapterHeads.nth(1).innerText(), /The letter changes everything/);
+      await panel.getByRole("button", { name: "Move earlier", exact: true }).click();
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
       assert.equal(saved.chapters[0].name, "An unopened letter");
-      assert.equal(
-        saved.chapters[0].description[0].children[0].text,
-        "The letter changes everything.",
-      );
-      await page.screenshot({
-        path: path.join(screenshots, "chapter-overview-desktop.png"),
-      });
-      await page.reload();
-      await page.getByRole("region", { name: "Chapter overview" }).waitFor();
-      assert.match(
-        await board.locator(".ws-board-card").first().innerText(),
-        /An unopened letter/,
-      );
-      assert.match(
-        await board.locator(".ws-board-card").first().innerText(),
-        /The letter changes everything/,
-      );
-      const chapterMenu = board.locator('.ws-item-menu').first();
-      await chapterMenu.locator('summary').click();
-      assert.equal(await chapterMenu.getByRole('button', { name: /^(Move up|Move down|Duplicate)$/ }).count(), 0);
-      await page.locator('.ws-board-heading button').first().focus();
-      assert.equal(await chapterMenu.getAttribute('open'), null);
-      await chapterMenu.locator('summary').click();
-      await board.getByRole('heading', { name: 'Chapter overview', exact: true }).click();
-      assert.equal(await chapterMenu.getAttribute('open'), null);
-      await chapterMenu.locator('summary').click();
-      await page.keyboard.press('Escape');
-      assert.equal(await chapterMenu.getAttribute('open'), null);
+      assert.match(await chapterHeads.first().innerText(), /An unopened letter/);
+
       // A failed reorder stays visible and recoverable until explicit retry.
       fail = true;
-      await board.locator(".ws-drag-handle").first().focus();
-      await page.keyboard.press("Space");
-      await page.waitForFunction(() => !!document.querySelector(".is-dragging"));
-      await page.waitForTimeout(100);
-      await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(300);
-      await page.keyboard.press("Space");
+      await panel.getByRole("button", { name: "Move later", exact: true }).click();
       await page.getByRole("button", { name: "Save failed · retry" }).waitFor();
       assert.equal(saved.chapters[0].name, "An unopened letter");
       fail = false;
       await page.getByRole("button", { name: "Save failed · retry" }).click();
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
       assert.equal(saved.chapters[0].name, "The house by the sea");
-      await board.locator(".ws-drag-handle").first().focus();
-      await page.keyboard.press("Space");
-      await page.waitForFunction(() => !!document.querySelector(".is-dragging"));
-      await page.waitForTimeout(100);
-      await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(300);
-      await page.keyboard.press("Space");
-      await page.getByRole("button", { name: "All changes saved" }).waitFor();
-      // Pointer dragging restores the original sequence and persists it.
-      await page.waitForTimeout(300);
-      const secondHandle = board.getByRole("button", {
-        name: "Reorder The house by the sea",
-        exact: true,
-      });
-      await secondHandle.scrollIntoViewIfNeeded();
-      const from = await secondHandle.boundingBox();
-      const targetCard = await handle.locator("xpath=ancestor::*[contains(@class, 'ws-board-card')]").boundingBox();
-      const sourceCard = await secondHandle.locator("xpath=ancestor::*[contains(@class, 'ws-board-card')]").boundingBox();
-      const to = {
-        x: targetCard.x + (targetCard.width - sourceCard.width) / 2 + from.x - sourceCard.x,
-        y: targetCard.y + (targetCard.height - sourceCard.height) / 2 + from.y - sourceCard.y,
-        width: from.width,
-        height: from.height,
-      };
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(from.x + from.width / 2 - 12, from.y + from.height / 2);
-      await page.waitForFunction(() => !!document.querySelector(".is-dragging"));
-      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
-        steps: 20,
-      });
-      await page.waitForTimeout(300);
-      await board.locator(".ws-board-card.is-over").waitFor();
-      await page.waitForTimeout(100);
-      await page.mouse.up();
-      await page.waitForFunction(() => document.querySelector(".ws-board-card h2")?.textContent === "The house by the sea");
-      await page.getByRole("button", { name: "All changes saved" }).waitFor();
-      assert.equal(saved.chapters[0].name, "The house by the sea");
-      await chooseWorkspace(page, "Chapters");
-      assert.equal(await editor.innerText(), "Unsaved overview context.");
+
+      // Compact density is remembered, and old overview links open the map.
+      await map.getByRole("button", { name: "Compact", exact: true }).click();
+      await page.screenshot({ path: path.join(screenshots, "story-map-compact.png") });
+      const legacy = new URL(page.url());
+      legacy.searchParams.set("workspace", "overview");
+      await page.goto(legacy.toString());
+      await map.waitFor();
+      assert.equal(await page.locator(".sm.sm-compact").count(), 1);
+      await map.getByRole("button", { name: "Cards", exact: true }).click();
+      await page.screenshot({ path: path.join(screenshots, "story-map-desktop.png") });
+
+      // Open chapter returns to writing with the unsaved context intact.
+      await map.getByRole("button", { name: "Chapter 1: The house by the sea", exact: true }).click();
+      await panel.getByRole("button", { name: "Open chapter", exact: true }).click();
+      assert.match(await page.getByRole("combobox", { name: "Manuscript category", includeHidden: true }).innerText(), /^Chapters/);
+      await editor.waitFor();
       await toggleOverview(page);
       await page.setViewportSize({ width: 390, height: 844 });
       assert.equal(
@@ -558,19 +395,13 @@ test(
         true,
       );
       await page.screenshot({
-        path: path.join(screenshots, "chapter-overview-mobile.png"),
+        path: path.join(screenshots, "story-map-mobile.png"),
       });
-      await board
-        .getByRole("button", { name: "Preview An unopened letter" })
-        .click();
-      await page.screenshot({
-        path: path.join(screenshots, "chapter-preview-mobile.png"),
-      });
-      await page.keyboard.press("Escape");
       await chooseWorkspace(page, "Chapters");
       await page.setViewportSize({ width: 1365, height: 900 });
       await editor.fill("First chapter revised.");
       await page.getByRole("button", { name: /An unopened letter/ }).click();
+      await editor.filter({ hasText: "twenty years" }).waitFor();
       await editor.fill("Second chapter revised.");
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
       assert.equal(
@@ -581,7 +412,7 @@ test(
         saved.chapters[1].text[0].children[0].text,
         "Second chapter revised.",
       );
-      for (const section of ["Chapter Overview", "Tasks", "Notes", "Chapters"]) await chooseWorkspace(page, section);
+      for (const section of ["Story Map", "Tasks", "Notes", "Chapters"]) await chooseWorkspace(page, section);
       assert.equal(await page.getByRole("textbox", { name: "Chapter title", exact: true }).inputValue(), "An unopened letter");
       assert.equal(await editor.innerText(), "Second chapter revised.");
       delay = 300;
@@ -626,15 +457,9 @@ test(
       await editor.fill("A fresh start.");
       await toggleOverview(page);
       await page.setViewportSize({ width: 1100, height: 900 });
-      const wrappedCards = await board.locator('.ws-board-card').evaluateAll(nodes => nodes.map(node => {
-        const rect = node.getBoundingClientRect(); return { x: rect.x, y: rect.y, width: rect.width };
-      }));
-      assert.equal(wrappedCards.length, 3);
-      assert.equal(wrappedCards[0].y, wrappedCards[1].y);
-      assert.ok(wrappedCards[2].y > wrappedCards[0].y);
-      assert.equal(wrappedCards[2].x, wrappedCards[0].x);
-      assert.equal(await board.locator('.ws-board').evaluate(node => node.scrollWidth <= node.clientWidth), true);
-      await page.screenshot({ path: path.join(screenshots, 'chapter-overview-grid.png') });
+      assert.equal(await map.locator(".sm-chapter").count(), 3);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.screenshot({ path: path.join(screenshots, 'story-map-grid.png') });
       await toggleOverview(page);
       await page.setViewportSize({ width: 1365, height: 900 });
       const writingMenu = page.locator('.ws-writing .ws-item-menu').filter({
