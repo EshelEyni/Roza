@@ -107,3 +107,97 @@ test("replaying the changes rebuilds the edited book", () => {
   assert.deepEqual(withoutNodeIds(rebuilt), withoutNodeIds({ ...after, chapters: after.chapters.map(c =>
     c.id === id(19) ? { ...c, type: "chapters", bookId: id(1) } : c) }));
 });
+
+/* ---------- rebasing unsaved edits on a newer server version ---------- */
+
+const { findConflicts, rebaseBook } = load();
+const newer = b => ({ ...b, updatedAt: "2026-11-25T00:00:00.000Z" });
+
+test("an approval elsewhere and unsaved edits to other fields both survive", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters[0].text.push(para("Typed in Studio"));
+  const server = newer(structuredClone(confirmed));
+  server.chapters[1].description = [para("Approved summary")];
+  server.characters[0].description = [para("Approved card")];
+  server.chapters.push({ ...structuredClone(confirmed.chapters[0]), id: id(19), name: "Chapter 9", drafts: [] });
+
+  assert.deepEqual(findConflicts(confirmed, local, server), []);
+  const merged = rebaseBook(confirmed, local, server, "mine");
+  assert.equal(merged.updatedAt, server.updatedAt);
+  assert.equal(merged.chapters[0].text.at(-1).children[0].text, "Typed in Studio");
+  assert.equal(merged.chapters[1].description[0].children[0].text, "Approved summary");
+  assert.equal(merged.characters[0].description[0].children[0].text, "Approved card");
+  assert.deepEqual(merged.chapters.map(c => c.id), [id(11), id(12), id(13), id(19)]);
+  // Only the author's own edit is left to save.
+  assert.deepEqual(diffBook(server, merged).map(c => `${c.type}:${c.id}`), [`item:${id(11)}`]);
+});
+
+test("a local reorder keeps a chapter the approval added", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters.reverse();
+  const server = newer(structuredClone(confirmed));
+  server.chapters.push({ ...structuredClone(confirmed.chapters[0]), id: id(19), name: "New", drafts: [] });
+  const merged = rebaseBook(confirmed, local, server, "mine");
+  assert.deepEqual(merged.chapters.map(c => c.id), [id(13), id(12), id(11), id(19)]);
+});
+
+test("a draft the approval added is kept when the author reorders drafts", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters[0].drafts.reverse();
+  const server = newer(structuredClone(confirmed));
+  server.chapters[0].drafts.push({ id: "approved", chapterId: id(11), name: "Claude", text: [para("x")] });
+  const merged = rebaseBook(confirmed, local, server, "mine");
+  assert.deepEqual(merged.chapters[0].drafts.map(d => d.id), ["d12", "d11", "approved"]);
+});
+
+test("the same chapter text changed on both sides is a conflict", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters[0].text = [para("Mine")];
+  const server = newer(structuredClone(confirmed));
+  server.chapters[0].text = [para("Approved")];
+  assert.deepEqual(findConflicts(confirmed, local, server), [{ collection: "chapters", id: id(11), field: "text" }]);
+  // The same new value on both sides is not a conflict.
+  assert.deepEqual(findConflicts(confirmed, local, newer(structuredClone(local))), []);
+});
+
+test("keeping my edits saves the approved chapter text as a draft", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters[0].text = [para("Mine")];
+  const server = newer(structuredClone(confirmed));
+  server.chapters[0].text = [para("Approved")];
+  const merged = rebaseBook(confirmed, local, server, "mine");
+  assert.equal(merged.chapters[0].text[0].children[0].text, "Mine");
+  const kept = merged.chapters[0].drafts.at(-1);
+  assert.equal(kept.name, "Approved version");
+  assert.equal(kept.text[0].children[0].text, "Approved");
+});
+
+test("using the approved version saves my chapter text as a draft", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.chapters[0].text = [para("Mine")];
+  local.chapters[0].name = "Renamed";
+  const server = newer(structuredClone(confirmed));
+  server.chapters[0].text = [para("Approved")];
+  const merged = rebaseBook(confirmed, local, server, "theirs");
+  assert.equal(merged.chapters[0].text[0].children[0].text, "Approved");
+  assert.equal(merged.chapters[0].name, "Renamed");
+  const kept = merged.chapters[0].drafts.at(-1);
+  assert.equal(kept.name, "Unsaved edits");
+  assert.equal(kept.text[0].children[0].text, "Mine");
+});
+
+test("an edit to an item the server removed is dropped", () => {
+  const confirmed = book();
+  const local = structuredClone(confirmed);
+  local.notes[0].name = "Edited";
+  const server = newer(structuredClone(confirmed));
+  server.notes.shift();
+  const merged = rebaseBook(confirmed, local, server, "mine");
+  assert.deepEqual(merged.notes.map(n => n.id), [id(32)]);
+});

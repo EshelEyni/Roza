@@ -12,6 +12,8 @@ import { ReadingView } from "./components/ReadingView";
 import { StagingEditor } from "./components/StagingEditor";
 import { SidebarIcon } from "./components/SidebarIcon";
 import { useConfirmation } from "../Modals/useConfirmation";
+import { useQueryClient } from "@tanstack/react-query";
+import { announceBookUpdate } from "../../services/bookUpdates";
 
 /*
  * Staging Room v2 (docs/staging-room-prd.md): Claude's changes wait here as a list.
@@ -52,6 +54,7 @@ export function StagingRoomWorkspace() {
   const [confirm, setConfirm] = useState<Confirm>();
   const [booksClosed, setBooksClosed] = useState(readBooksClosed);
   const { confirm: ask, confirmationDialog } = useConfirmation();
+  const queryClient = useQueryClient();
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
 
@@ -123,6 +126,12 @@ export function StagingRoomWorkspace() {
         return;
       }
       setNotice({ tone: "ok", text: `Approved ${result.approved} change${result.approved === 1 ? "" : "s"}. They are in Writing Studio now.`, lines: result.messages });
+      if (result.approved) {
+        // Writing Studio must not open from a cached copy, and open Studio tabs update now.
+        queryClient.removeQueries({ queryKey: ["book"] });
+        void queryClient.invalidateQueries({ queryKey: ["books"] });
+        announceBookUpdate();
+      }
       setScreen({ kind: "changes" });
       await afterChange(selected);
     } catch (e) {

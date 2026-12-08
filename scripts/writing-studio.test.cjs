@@ -309,3 +309,39 @@ test("story map flags the longest silence between a thread's first and last chap
   assert.equal(findLongestGap(at(0), 4), null);
   assert.deepEqual(findLongestGap(at(0, 5, 11), 4), { from: 6, to: 10 });
 });
+
+test("adopting a newer server version keeps unsaved edits and saves them against it", async () => {
+  const calls = [];
+  const save = async snapshot => {
+    calls.push(snapshot);
+    return { ...snapshot, updatedAt: "2026-03-01T00:00:00.000Z" };
+  };
+  const store = new DraftStore(book(), save, storage());
+  await store.hold();
+  store.edit(b => ({ ...b, name: "Mine" }));
+  await store.flush();
+  assert.equal(calls.length, 0, "no save while held");
+  const server = { ...book(), updatedAt: "2026-02-01T00:00:00.000Z", notes: [{ id: "n", name: "Approved" }] };
+  store.adopt(server, { ...server, name: "Mine" });
+  assert.equal(store.version, "2026-02-01T00:00:00.000Z");
+  await store.flush();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].updatedAt, "2026-02-01T00:00:00.000Z");
+  assert.equal(calls[0].name, "Mine");
+  assert.equal(store.dirty, false);
+});
+
+test("adopting a server version with no local edits clears a stale-save error", async () => {
+  const save = async () => {
+    throw new Error("This manuscript changed in another session.");
+  };
+  const store = new DraftStore(book(), save, storage());
+  store.edit(b => ({ ...b, name: "Same" }));
+  await store.flush();
+  assert.equal(store.state, "error");
+  const server = { ...book(), name: "Same", updatedAt: "2026-02-01T00:00:00.000Z" };
+  store.adopt(server, structuredClone(server));
+  assert.equal(store.state, "saved");
+  assert.equal(store.dirty, false);
+  assert.equal(store.error, "");
+});

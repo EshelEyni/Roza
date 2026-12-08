@@ -730,5 +730,13 @@
   "Not in {0}": "לא מופיע ב{0}",
   "Linked, no beat written yet.": "מקושר, עדיין בלי נקודת עלילה.",
   "Hide sidebar": "הסתרת סרגל הצד",
-  "Show sidebar": "הצגת סרגל הצד"
+  "Show sidebar": "הצגת סרגל הצד",
+  "This book changed elsewhere": "הספר השתנה במקום אחר",
+  "Approved changes reached {0}, which you are editing. Use the approved version, or keep your edits? Chapter text you don't keep is saved as a draft.": "שינויים שאושרו הגיעו אל {0}, שאת/ה עורך/ת עכשיו. להשתמש בגרסה המאושרת, או לשמור את העריכות שלך? טקסט פרק שלא יישמר יישמר כטיוטה.",
+  "Use approved version": "שימוש בגרסה המאושרת",
+  "Keep my edits": "שמירת העריכות שלי",
+  "Your unsaved edits": "העריכות שלך שלא נשמרו",
+  "Approved version": "הגרסה המאושרת",
+  "Task board": "לוח משימות",
+  "Book settings": "הגדרות הספר"
 }

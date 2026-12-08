@@ -1,4 +1,5 @@
 import { Book } from "../../../../shared/types/books";
+import { diffBook } from "./bookChanges";
 
 export type SaveState = "saved" | "pending" | "saving" | "error";
 export type Recovery = { book: Book; base: string };
@@ -28,6 +29,8 @@ export class DraftStore {
   /** The last version the server confirmed. Saves send only the changes since it. */
   private confirmed: Book;
   private running: Promise<void> | null = null;
+  /** True while a newer server version is being taken in. Saves wait. */
+  private held = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private listeners = new Set<() => void>();
   readonly key: string;
@@ -142,10 +145,58 @@ export class DraftStore {
   canRestore() {
     return this.recovery?.base === this.base;
   }
+  /** The server version the next save is based on. */
+  get version() {
+    return this.base;
+  }
+  /** The last version the server confirmed, without the unsaved edits. */
+  get confirmedBook(): Book {
+    return this.confirmed;
+  }
+  /**
+   * Stops saving while a newer server version is taken in. It waits for a save
+   * that is already running. Call adopt() or resume() after it.
+   */
+  hold = async () => {
+    this.held = true;
+    clearTimeout(this.timer);
+    await this.running?.catch(() => undefined);
+  };
+  resume = () => {
+    this.held = false;
+    if (this.dirty && this.state !== "error") void this.flush();
+  };
+  /**
+   * Takes in a newer server version. `book` is that version with the unsaved
+   * edits replayed on it. Any edits that remain are saved against the new version.
+   */
+  adopt = (server: Book, book: Book) => {
+    this.held = false;
+    this.confirmed = structuredClone(server);
+    this.base = String(server.updatedAt);
+    this.book = book;
+    if (this.state === "error") {
+      this.state = "saved";
+      this.error = "";
+    }
+    if (diffBook(this.confirmed, this.book).length) {
+      this.edit(current => current);
+    } else {
+      this.savedRevision = this.revision;
+      this.state = "saved";
+      try {
+        const raw = this.storage.getItem(this.key);
+        if (raw && JSON.parse(raw)?.owner === this.owner) this.storage.removeItem(this.key);
+      } catch {
+        this.storageError = true;
+      }
+      this.emit();
+    }
+  };
   flush = (): Promise<void> => {
     clearTimeout(this.timer);
     if (this.running) return this.running;
-    if (!this.dirty || this.recovery) return Promise.resolve();
+    if (!this.dirty || this.recovery || this.held) return Promise.resolve();
     this.running = this.drain().finally(() => {
       this.running = null;
     });

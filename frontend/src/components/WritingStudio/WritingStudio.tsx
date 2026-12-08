@@ -57,6 +57,7 @@ import { PublishDialog } from "./PublishDialog";
 import type { BookPublishing } from "../../../../shared/types/books";
 import { useFeatureAccess } from "../../hooks/useFeatureAccess";
 import { useLoginWithToken } from "../../hooks/reactQuery/get/useLoginWithToken";
+import { useStudioSync } from "./useStudioSync";
 
 function preference(key: string, fallback: string) {
   try {
@@ -428,6 +429,19 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   }
 
   useEffect(() => store.subscribe(render), [store]);
+  // Approvals in the Staging Room, and edits in other tabs, show up here without a reload.
+  useStudioSync({
+    store,
+    bookId: initialBook.id,
+    t,
+    confirm,
+    onUpdated: before => {
+      const was = before[category]?.find(entry => entry.id === selected);
+      const now = store.book[category]?.find(entry => entry.id === selected);
+      // The editors hold their own copy of the text. Reopen them when it changed.
+      if (JSON.stringify(was) !== JSON.stringify(now)) setRestoreKey(n => n + 1);
+    },
+  });
   const recovery = store.recovery;
   useEffect(() => {
     if (recovery) return;
