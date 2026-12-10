@@ -127,6 +127,7 @@ router.post("/", asyncErrorCatcher(async (req, res) => {
   } else {
     const id = randomUUID();
     await tickets().insertOne({ _id: digest(account, id), owner: account, id, ...data, createdAt: now, updatedAt: now, deletedAt: null });
+    res.set("X-Created-Ticket-Id", id);
   }
   res.json(await list(account));
 }));

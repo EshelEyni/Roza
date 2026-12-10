@@ -1,7 +1,7 @@
-import { FC } from "react";
+import type { ButtonHTMLAttributes, FC } from "react";
 import { buttonClassName, ButtonVariant } from "./buttonClassName";
 
-type ButtonProps = {
+type ButtonProps = Pick<ButtonHTMLAttributes<HTMLButtonElement>, "aria-expanded" | "aria-controls" | "title"> & {
   children: React.ReactNode;
   className?: string;
   addedClassName?: string;
@@ -25,6 +25,7 @@ export const Button: FC<ButtonProps> = ({
   onClick,
   type = "button",
   disabled = false,
+  ...attributes
 }) => {
   const classes = [
     className ?? buttonClassName(variant, isSmall),
@@ -35,6 +36,7 @@ export const Button: FC<ButtonProps> = ({
     .join(" ");
   return (
     <button
+      {...attributes}
       onClick={onClick}
       className={classes}
       type={type}

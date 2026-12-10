@@ -56,8 +56,10 @@ export function createDevBoardApi(account: string) {
       }
       return { conflicts: result.conflicts, failed };
     },
-    async save(draft: DevTicketDraft): Promise<DevTicket[]> {
-      return (await request("", json("POST", draft))).json();
+    async save(draft: DevTicketDraft) {
+      const response = await request("", json("POST", draft));
+      const tickets: DevTicket[] = await response.json();
+      return { tickets, id: draft.id ?? response.headers.get("X-Created-Ticket-Id") };
     },
     async updateMetadata(id: string, field: "status" | "priority", value: string): Promise<DevTicket[]> {
       return (await request(`/${encodeURIComponent(id)}/metadata`, json("PATCH", { field, value }))).json();

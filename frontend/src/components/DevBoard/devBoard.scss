@@ -16,12 +16,22 @@
   .boardHead, .toolbar, .cardTop, .cardFoot, .modalHead, .modalFoot, .sourceHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .boardHead p { margin: 7px 0 0; color: var(--muted); }
   .toolbar { flex-wrap: wrap; justify-content: flex-start; margin: 27px 0 29px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .ticketFilters { position: relative; }
+  .filterPanel { position: absolute; inset: calc(100% + 6px) auto auto 0; z-index: 21; width: min(230px, calc(100vw - 40px)); padding: 12px; box-shadow: var(--roza-shadow-dialog); }
+  .filterPanel .reader-select { overflow-wrap: anywhere; }
+  .filterPanel .reader-select-options { max-height: min(32vh, 260px); overflow-y: auto; }
+  .filterPanel > button { align-self: flex-end; }
   input[type=search] { width: min(100%, 340px); }
   .group { margin-top: 27px; }
   .group h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 13px; font-size: 16px; }
   .group h2 span { font-size: 12px; color: var(--muted); background: var(--roza-tint); border-radius: 12px; padding: 1px 8px; }
   .cards { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
-  .card { display: flex; flex-direction: column; text-align: start; padding: 18px; min-height: 140px; overflow-wrap: anywhere; }
+  .card { position: relative; display: flex; flex-direction: column; text-align: start; padding: 18px; min-height: 140px; overflow-wrap: anywhere; }
+  .openTicket { text-align: inherit; font: inherit; }
+  .openTicket::after { content: ""; position: absolute; inset: 0; border-radius: var(--roza-radius-card); }
+  .openTicket:focus-visible { outline: none; }
+  .openTicket:focus-visible::after { outline: 3px solid var(--roza-focus); outline-offset: 2px; }
+  .ticketDate { position: relative; min-height: 24px; padding: 2px 6px; color: var(--muted); font-size: inherit; font-weight: 400; }
   .card:hover { background: var(--roza-card); border-color: var(--roza-brand);  }
   .cardTop, .cardFoot { width: 100%; }
   .ticketNumber { color: var(--green); font: 650 12px/1.5 "Cascadia Mono", Consolas, monospace; }

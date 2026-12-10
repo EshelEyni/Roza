@@ -8,6 +8,8 @@ import { ReaderSelect } from "../Reader/ReaderSelect";
 import type { DevTicket as Ticket, DevTicketDraft as Draft } from "../../../../shared/types/devBoard";
 import { createDevBoardApi, desktopFiles } from "./api";
 import { useConfirmation } from "../Modals/useConfirmation";
+import { TicketFilters, type BoardFilters } from "./TicketFilters";
+import { TicketDate } from "./TicketDate";
 import "./devBoard.scss";
 
 function importMessage(result: { conflicts: string[]; failed: string[] }, success = '') {
@@ -74,6 +76,23 @@ function compareTicketDates(a: Ticket, b: Ticket, direction: number) {
 
 export function DevBoard({ account }: { account: string }) {
   const api = useMemo(() => createDevBoardApi(account), [account]);
+  const dateFormatKey = `roza:dev-board:date-format:${account}`;
+  const [fullDates, setFullDates] = useState(() => {
+    try { return localStorage.getItem(dateFormatKey) === 'full'; }
+    catch { return false; }
+  });
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function toggleDateFormat() {
+    setFullDates(!fullDates);
+    try { localStorage.setItem(dateFormatKey, fullDates ? 'relative' : 'full'); }
+    catch { /* The format still applies for this visit. */ }
+  }
+
   const queryClient = useQueryClient();
   const queryKey = ['devBoard', account];
   const { data: tickets = [], error, isPending } = useQuery({
@@ -84,7 +103,7 @@ export function DevBoard({ account }: { account: string }) {
   const [importNotice, setImportNotice] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
-  const [project, setProject] = useState('');
+  const [filters, setFilters] = useState<BoardFilters>({});
   const [trash, setTrash] = useState(false);
   const [groupBy, setGroupBy] = useState<GroupBy>('none');
   const [sortBy, setSortBy] = useState<SortBy>('date');
@@ -147,23 +166,31 @@ export function DevBoard({ account }: { account: string }) {
     event.preventDefault();
     if (!draft) return;
     void action(async () => {
-      await updateTickets(await api.save(draft));
+      const saved = await api.save(draft);
+      await updateTickets(saved.tickets);
       if (!draft.id) {
         setTrash(false);
-        setProject('');
+        setFilters({});
         setQuery('');
       }
-      close();
+      setSelected(saved.id);
+      setDraft(null);
+      setAddingProject(false);
     });
   }
 
   const active = tickets.filter((ticket) => !ticket.deletedAt);
   const archived = tickets.filter((ticket) => ticket.deletedAt);
   const projects = [...new Set(active.map((ticket) => ticket.project))].sort();
+  const filterProjects = trash ? [...new Set(archived.map(ticket => ticket.project))].sort() : projects;
+  const project = filters.project && filterProjects.includes(filters.project) ? filters.project : '';
+  const search = query.trim().toLowerCase().replace(/^#(?=\d)/, '');
   const visible = (trash ? archived : active).filter((ticket) => {
-    const matchesProject = trash || !project || !projects.includes(project) || project === ticket.project;
+    if (project && project !== ticket.project) return false;
+    if (filters.status && filters.status !== normalizeStatus(ticket.status)) return false;
+    if (filters.priority && filters.priority !== normalizePriority(ticket.priority)) return false;
     const searchText = [ticket.number, ticket.title, ticket.project, ticket.status, ticket.priority, ticket.scope, ticket.repository, ticket.markdown].join(' ');
-    return matchesProject && searchText.toLowerCase().includes(query.trim().toLowerCase().replace(/^#(?=\d)/, ''));
+    return searchText.toLowerCase().includes(search);
   });
   if (sortBy !== 'default') {
     const direction = sortDirection === 'asc' ? 1 : -1;
@@ -171,16 +198,21 @@ export function DevBoard({ account }: { account: string }) {
     visible.sort((a, b) => compare(a, b, direction));
   }
   const groups = groupTickets(visible, groupBy);
-  const heading = trash ? 'Trash' : projects.includes(project) ? project : 'All tickets';
+  const heading = trash ? 'Trash' : project || 'All tickets';
+
+  function selectView(project: string, showTrash = false) {
+    setTrash(showTrash);
+    setFilters(current => ({ ...current, project }));
+  }
 
   return (
     <div className="roza-dev-board" dir="ltr">
       <aside>
         <nav aria-label="Ticket views">
-          <button className={"ui-btn ui-btn-ghost " + (!trash && !projects.includes(project) ? 'chosen' : '')} onClick={() => { setTrash(false); setProject(''); }}>All tickets <span>{active.length}</span></button>
+          <button className={"ui-btn ui-btn-ghost " + (!trash && !project ? 'chosen' : '')} onClick={() => selectView('')}>All tickets <span>{active.length}</span></button>
           <h2>Projects</h2>
-          {projects.map((name) => <button key={name} className={'ui-btn ui-btn-ghost ' + (!trash && project === name ? 'chosen' : '')} onClick={() => { setTrash(false); setProject(name); }}>{name} <span>{active.filter((ticket) => ticket.project === name).length}</span></button>)}
-          <button className={"ui-btn ui-btn-ghost " + (trash ? 'chosen trash' : 'trash')} onClick={() => setTrash(true)}>Trash <span>{archived.length}</span></button>
+          {projects.map((name) => <button key={name} className={'ui-btn ui-btn-ghost ' + (!trash && project === name ? 'chosen' : '')} onClick={() => selectView(name)}>{name} <span>{active.filter((ticket) => ticket.project === name).length}</span></button>)}
+          <button className={"ui-btn ui-btn-ghost " + (trash ? 'chosen trash' : 'trash')} onClick={() => selectView('', true)}>Trash <span>{archived.length}</span></button>
         </nav>
       </aside>
       <main>
@@ -189,6 +221,7 @@ export function DevBoard({ account }: { account: string }) {
           <Button variant="primary" onClick={() => { setNotice(''); setDraft(fromMarkdown('')); }}>New ticket</Button>
         </header>
         <div className="toolbar">
+          <TicketFilters filters={{ ...filters, project }} projects={filterProjects} onChange={setFilters} />
           <input className="ui-input" type="search" aria-label="Search tickets" placeholder="Search tickets…" value={query} onChange={(event) => setQuery(event.target.value)} />
           <div className="toolbarField">
             <span id="group-by-label">Group by</span>
@@ -213,18 +246,23 @@ export function DevBoard({ account }: { account: string }) {
         </div>
         {importNotice && <p role="status">{importNotice}</p>}
         {error && <p className="alert" role="alert">{error.message}</p>}
-        {!isPending && !error && !visible.length && <p className="empty">{query.trim() ? 'No tickets match your search.' : trash ? 'Trash is empty.' : 'Paste a ticket to get started.'}</p>}
+        {!isPending && !error && !visible.length && <p className="empty">{project || filters.status || filters.priority ? 'No tickets match your filters.' : query.trim() ? 'No tickets match your search.' : trash ? 'Trash is empty.' : 'Paste a ticket to get started.'}</p>}
         {groups.map(([name, group]) => (
           <section className={name === null ? undefined : 'group'} key={name ?? 'ungrouped'}>
             {name !== null && <h2>{name}<span>{group.length}</span></h2>}
             <div className="cards">
               {group.map((ticket) => (
-                <button className="ui-card card" key={ticket.id} onClick={() => { setNotice(''); setSelected(ticket.id); }}>
+                <article className="ui-card card" key={ticket.id}>
                   <div className="cardTop"><span className="ticketNumber">{ticket.number === null ? 'Ticket' : '#' + ticket.number}</span><span className="priority">{normalizePriority(ticket.priority)} priority</span></div>
-                  <h3>{ticket.title}</h3>
+                  <h3><button type="button" className="openTicket" onClick={() => { setNotice(''); setSelected(ticket.id); }}>
+                    {ticket.title}
+                  </button></h3>
                   {ticket.scope && <p>{ticket.scope}</p>}
-                  <div className="cardFoot"><span>{normalizeStatus(ticket.status)}</span></div>
-                </button>
+                  <div className="cardFoot">
+                    <span>{normalizeStatus(ticket.status)}</span>
+                    <TicketDate createdAt={ticket.createdAt} now={now} full={fullDates} onToggle={toggleDateFormat} />
+                  </div>
+                </article>
               ))}
             </div>
           </section>
@@ -316,6 +354,7 @@ export function DevBoard({ account }: { account: string }) {
           </div>
           <footer className="modalFoot">
             <span role="status">{notice}</span>
+            <Button variant={current.deletedAt ? "primary" : "danger"} disabled={busy} onClick={() => void action(async () => { await updateTickets(await api.trash(current.id, !current.deletedAt)); close(); })}>{current.deletedAt ? 'Restore ticket' : 'Move to trash'}</Button>
             <button className="ui-btn ui-btn-small" disabled={busy} onClick={() => void action(async () => { await api.copy(current.markdown); setNotice('Markdown copied'); })}>Copy Markdown</button>
             {!current.deletedAt && <button className="ui-btn ui-btn-small" disabled={busy} onClick={() => { setNotice(''); setDraft(normalizeDraft(current)); }}>Edit</button>}
             {current.deletedAt && <Button variant="danger" disabled={busy} onClick={() => void action(async () => {
@@ -328,7 +367,7 @@ export function DevBoard({ account }: { account: string }) {
               await updateTickets(await api.deleteForever(current.id));
               close();
             })}>Delete forever</Button>}
-            <Button variant={current.deletedAt ? "primary" : "danger"} disabled={busy} onClick={() => void action(async () => { await updateTickets(await api.trash(current.id, !current.deletedAt)); close(); })}>{current.deletedAt ? 'Restore ticket' : 'Move to trash'}</Button>
+            <Button variant="primary" disabled={busy} onClick={close}>Done</Button>
           </footer>
         </>}
       </dialog>
