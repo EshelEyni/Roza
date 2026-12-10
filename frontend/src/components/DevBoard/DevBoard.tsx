@@ -80,9 +80,9 @@ export function DevBoard({ account }: { account: string }) {
   const [query, setQuery] = useState('');
   const [project, setProject] = useState('');
   const [trash, setTrash] = useState(false);
-  const [groupBy, setGroupBy] = useState<GroupBy>('project');
-  const [sortBy, setSortBy] = useState<SortBy>('default');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [groupBy, setGroupBy] = useState<GroupBy>('none');
+  const [sortBy, setSortBy] = useState<SortBy>('date');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
