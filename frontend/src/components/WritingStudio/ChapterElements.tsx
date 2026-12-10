@@ -108,7 +108,6 @@ export function ChapterElements({
           entity={creating}
           kind={kind}
           editing
-          disabled={!!store.recovery}
           note={creationNote}
           onClose={() => setCreating(null)}
           onUpdate={patch =>
@@ -116,7 +115,6 @@ export function ChapterElements({
           }
           onNote={setCreationNote}
           onCreate={name => {
-            if (store.recovery) return;
             const entity = { ...creating, name };
             store.edit(b => ({ ...b, [kind]: [...b[kind], entity] }));
             link(kind, entity.id, false, creationNote);
@@ -198,7 +196,6 @@ export function ChapterElements({
               entity={entity}
               kind={kind}
               editing={details.editing}
-              disabled={!!store.recovery}
               note={
                 associations.find(a => a.entityId === entity.id)?.note || ""
               }
@@ -227,7 +224,6 @@ export function ChapterElements({
           kind={kind}
           entities={entities}
           linkedIds={associations.map(a => a.entityId)}
-          disabled={!!store.recovery}
           onClose={() => setLinking(false)}
           onCheck={(id, checked) => {
             if (checked) {
@@ -259,14 +255,12 @@ function LinkEntitiesDialog({
   kind,
   entities,
   linkedIds,
-  disabled,
   onClose,
   onCheck,
 }: {
   kind: StoryKind;
   entities: { id: string; name: string }[];
   linkedIds: string[];
-  disabled: boolean;
   onClose: () => void;
   onCheck: (id: string, checked: boolean) => void;
 }) {
@@ -317,7 +311,7 @@ function LinkEntitiesDialog({
         value={search}
         onChange={e => setSearch(e.target.value)}
       />
-      <fieldset disabled={disabled} className="cp-link-options">
+      <fieldset className="cp-link-options">
         {matches.map(entity => (
           <label key={entity.id}>
             <input
@@ -349,7 +343,6 @@ function EntityDetailsDialog({
   entity,
   kind,
   editing,
-  disabled,
   note,
   onClose,
   onUpdate,
@@ -366,7 +359,6 @@ function EntityDetailsDialog({
   };
   kind: StoryKind;
   editing: boolean;
-  disabled: boolean;
   note: string;
   onClose: () => void;
   onUpdate: (patch: {
@@ -438,7 +430,6 @@ function EntityDetailsDialog({
                 aria-label={singular + " name"}
                 value={nameDraft}
                 maxLength={500}
-                disabled={disabled}
                 onChange={e => setNameDraft(e.target.value)}
                 onBlur={() => {
                   if (onCreate) return;
@@ -451,7 +442,7 @@ function EntityDetailsDialog({
                   if (onCreate) {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      if (!disabled && nameDraft.trim()) onCreate(nameDraft.trim());
+                      if (nameDraft.trim()) onCreate(nameDraft.trim());
                     }
                     return;
                   }
@@ -470,7 +461,6 @@ function EntityDetailsDialog({
                 className="cp-entity-name"
                 dir="auto"
                 aria-label={"Rename " + singular}
-                disabled={disabled}
                 onClick={() => {
                   setNameDraft(entity.name);
                   setRenaming(true);
@@ -488,14 +478,13 @@ function EntityDetailsDialog({
         </button>
       </header>
       {editing ? (
-        <fieldset disabled={disabled}>
+        <fieldset>
           <p className="ws-muted">
             {kind === "characters" ? "Biography" : t("Description")}{" " + t("· shared across the book")}</p>
           <ManuscriptEditor
             key={entity.id}
             label={`${entity.name} description`}
             value={entity.description}
-            readOnly={disabled}
             onChange={description => onUpdate({ description })}
           />
           {kind !== "themes" && (
@@ -547,7 +536,7 @@ function EntityDetailsDialog({
             <button onClick={onClose}>{t("Cancel")}</button>
             <button
               className="ws-primary"
-              disabled={disabled || !nameDraft.trim()}
+              disabled={!nameDraft.trim()}
               onClick={() => onCreate(nameDraft.trim())}
             >{t("Save")}</button>
           </>

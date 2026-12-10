@@ -187,7 +187,7 @@ export function ChapterPlanning({
       )}
       {(page || expanded) && (
         <div className="cp-content">
-          <fieldset disabled={!!store.recovery}>
+          <fieldset>
             <PlanningGroup
               page={page}
               visible={activeTab === "summary"}
@@ -205,7 +205,6 @@ export function ChapterPlanning({
                     label={page ? t("Chapter summary") : t("Planning summary")}
                     placeholder={t("Summarize what happens in this chapter…")}
                     aiEditing={{ bookId: store.book.id, chapterId: chapter.id, summary: true }}
-                    readOnly={!!store.recovery}
                     onChange={description =>
                       store.edit(b => ({
                         ...b,

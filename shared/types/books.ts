@@ -316,8 +316,11 @@ export type BookChange =
   | { type: "draftOrder"; chapterId: string; ids: string[] };
 
 export interface BookChangesRequest {
-  /** The updatedAt the client last saw. The save fails with 409 if the book changed since. */
-  updatedAt: string;
+  /**
+   * Optional. The updatedAt the client last saw. When given, the save fails with 409
+   * if the book changed since. Without it, the latest save wins (Writing Studio).
+   */
+  updatedAt?: string;
   changes: BookChange[];
 }
 
@@ -325,4 +328,6 @@ export interface BookChangesResult {
   id: string;
   updatedAt: string;
   wordGoal?: number;
+  /** The server version the changes were applied on. */
+  previousUpdatedAt?: string;
 }

@@ -61,7 +61,7 @@ test("moves cards down, up and into empty lists without mutating input", () => {
   assert.equal(a.lists[0].cards.length, 3);
   assert.deepEqual(moveTask(a, "missing", "b"), a);
 });
-test("task edits use recovery, serialized persistence and book-scoped storage", async () => {
+test("task edits save through the serialized store without a browser copy", async () => {
   let saved;
   const map = new Map();
   const storage = {
@@ -84,7 +84,7 @@ test("task edits use recovery, serialized persistence and book-scoped storage", 
     storage,
   );
   store.edit((b) => ({ ...b, taskBoard: board() }));
-  assert.ok(map.get(store.key).includes("taskBoard"));
+  assert.equal(map.size, 0);
   await store.flush();
   assert.equal(saved.taskBoard.lists[0].cards.length, 3);
   assert.equal(map.size, 0);
@@ -93,7 +93,6 @@ test("task edits use recovery, serialized persistence and book-scoped storage", 
     async (b) => b,
     storage,
   );
-  assert.notEqual(store.key, other.key);
   assert.equal(other.book.taskBoard, undefined);
   store.dispose();
   other.dispose();

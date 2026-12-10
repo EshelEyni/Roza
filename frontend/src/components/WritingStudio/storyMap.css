@@ -184,10 +184,36 @@ td.is-selected .sm-cell { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ws-acce
 .sm-thread-title .sm-swatch { width: 14px; height: 14px; flex-basis: 14px; }
 .sm-thread-ch { flex: 0 0 40px; font-size: 12px; font-weight: 700; color: var(--ws-muted); padding-top: 2px; }
 .sm-thread-gap { padding: 6px 10px; border-radius: 8px; font-size: 13px; background: color-mix(in srgb, var(--sm-warn) 16%, var(--ws-paper)); }
-.sm-legend li { list-style: disc; }
+.sm-legend li { list-style: disc; color: inherit; }
 .sm-legend { margin: 0; padding-inline-start: 18px; color: var(--ws-muted); line-height: 1.6; }
 .sm-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .ws .sm-panel-actions .ws-primary { padding: 8px 14px; margin-inline-start: auto; }
+
+/* Toolbar buttons beside the density switch: Focus mode and "Bring panel back". */
+.ws .sm-tools .sm-tool { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; }
+.ws .sm-tools .sm-focus-toggle[aria-pressed="true"] { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); }
+
+/* "Open in new window" sits at the top of the details panel. */
+.sm-panel-window { display: flex; justify-content: flex-end; margin: -6px -8px -4px 0; }
+.ws .sm-panel-window button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 12px; }
+.sm-panel-window svg:dir(rtl) { transform: scaleX(-1); }
+
+/* Focus mode: the app header, the book header and the sidebar leave the layout. */
+body.roza-focus .app-workspace-chrome { display: none !important; }
+.ws-storymap-focus > .ws-header,
+.ws-storymap-focus .ws-layout > .ws-sidebar,
+.ws-storymap-focus .ws-layout > .ws-sidebar.ws-drawer-open,
+.ws-storymap-focus .ws-layout > .ws-sidebar-restore,
+.ws-storymap-focus .ws-layout > .ws-mobile-nav { display: none !important; }
+.ws-storymap-focus .sm { padding: 14px 20px; gap: 12px; }
+.ws-storymap-focus .sm-body { flex: 1; min-height: 0; flex-wrap: nowrap; align-items: stretch; }
+.ws-storymap-focus .sm-scroll,
+.ws-storymap-focus .sm-panel { max-height: none; }
+
+/* The pop-out window shows only the details panel, filling the window. */
+.sm-popout { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.sm-popout .sm-panel { flex: 1; max-width: none; max-height: none; min-height: 0; border: 0; border-radius: 0; padding: 20px 22px; }
+.sm-popout-waiting { margin: auto; padding: 24px; text-align: center; color: var(--ws-muted); }
 
 @media (max-width: 760px) {
   .sm { padding: 14px 10px; }
@@ -196,5 +222,6 @@ td.is-selected .sm-cell { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ws-acce
   .sm-scroll, .sm-panel { max-height: none; }
   .sm-scroll { max-height: 70dvh; }
   .sm-panel { max-width: none; }
+  .ws-storymap-focus .sm-body { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-lane { transition: none; } }

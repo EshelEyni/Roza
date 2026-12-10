@@ -38,7 +38,7 @@ import {
 import { useGetBook } from "../../hooks/reactQuery/get/useGetBook";
 import bookApi from "../../services/bookApiService";
 import { getDefaultBookDataItem } from "../../services/bookUtilService";
-import { DraftStore, maxWordGoal } from "./draftStore";
+import { DraftStore, clearLegacyDrafts, maxWordGoal } from "./draftStore";
 import {
   download,
   downloadChapter,
@@ -73,6 +73,7 @@ function remember(key: string, value: string) {
     /* Preferences are optional. */
   }
 }
+const storyMapFocusKey = "roza:studio:storymap-focus";
 const wordColorKey = "roza:studio:word-highlight";
 const sentenceColorKey = "roza:studio:sentence-highlight";
 const wordTextColorKey = "roza:studio:word-highlight-text";
@@ -127,18 +128,22 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const publishingAccess = useFeatureAccess("studioPublishing");
   const canPublish = readerAccess && publishingAccess;
   const { loggedInUser } = useLoginWithToken();
-  // The EPUB settings and cover live outside the draft store. The store copies
-  // the manuscript into browser storage on every edit, and a cover is large.
+  // The EPUB settings and cover live outside the draft store. Book saves send
+  // only what changed, and the Publish EPUB dialog saves these on its own.
   const [publishing, setPublishing] = useState<BookPublishing | undefined>(initialBook.publishing);
   const [publishOpen, setPublishOpen] = useState(false);
-  const [store] = useState(
-    () =>
-      new DraftStore({ ...initialBook, publishing: undefined }, bookApi.update, {
-        getItem: key => localStorage.getItem(key),
-        setItem: (key, value) => localStorage.setItem(key, value),
-        removeItem: key => localStorage.removeItem(key),
-      }),
-  );
+  const [store] = useState(() => {
+    // Older versions kept a browser copy of the book. Delete it, so its notice never returns.
+    try {
+      clearLegacyDrafts(localStorage);
+    } catch {
+      // Storage is blocked.
+    }
+    return new DraftStore({ ...initialBook, publishing: undefined }, bookApi.update, {
+      getItem: key => localStorage.getItem(key),
+      removeItem: key => localStorage.removeItem(key),
+    });
+  });
   const [, render] = useReducer(n => n + 1, 0);
   const book = store.book;
   const language = book.language ?? "en";
@@ -259,6 +264,22 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     setSidebarHidden(!show);
     remember("roza:studio:sidebar", show ? "shown" : "hidden");
   }
+  // Story Map Focus mode: the map takes the whole window. It applies only to the
+  // Story Map, and only its own button turns it off. The sidebar keeps its own setting.
+  const [storyMapFocusChoice, setStoryMapFocusChoice] = useState(
+    () => preference(storyMapFocusKey, "off") === "on",
+  );
+  const storyMapFocus = storyMap && storyMapFocusChoice;
+  function toggleStoryMapFocus() {
+    const next = !storyMapFocusChoice;
+    setStoryMapFocusChoice(next);
+    remember(storyMapFocusKey, next ? "on" : "off");
+  }
+  useEffect(() => {
+    // The app header is outside the studio, so a class on <body> hides it.
+    document.body.classList.toggle("roza-focus", storyMapFocus);
+    return () => document.body.classList.remove("roza-focus");
+  }, [storyMapFocus]);
   const optionsDialog = useRef<HTMLDialogElement>(null);
   const pdfDialog = useRef<HTMLDialogElement>(null);
   const pdfDialogTitle = useId();
@@ -346,7 +367,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     store.edit(current => ({ ...current, chapters: current.chapters.map(c => c.id === chapterId ? change(c) : c) }));
   }
   function addDraft(blank = false) {
-    if (!chapter || store.recovery) return;
+    if (!chapter) return;
     let number = drafts.length + 1;
     while (drafts.some(draft => draft.name === t("Draft {0}", number))) number++;
     const draft = createChapterDraft(chapter, t("Draft {0}", number), blank);
@@ -354,7 +375,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     openDraft(draft.id, "write");
   }
   function aiDraft(text: SlateCustomElement[], annotations: ChapterAnnotation[], name: string) {
-    if (!chapter || store.recovery) return;
+    if (!chapter) return;
     const draft = { ...createChapterDraft(chapter, name), text, annotations, format: activeDraft?.format || chapter.format };
     editChapter(c => ({ ...c, drafts: [...(c.drafts || []), draft] })); openDraft(draft.id);
   }
@@ -442,19 +463,17 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       if (JSON.stringify(was) !== JSON.stringify(now)) setRestoreKey(n => n + 1);
     },
   });
-  const recovery = store.recovery;
   useEffect(() => {
-    if (recovery) return;
     const migration = setTimeout(store.migrateWordGoal, 0);
     return () => clearTimeout(migration);
-  }, [store, recovery]);
+  }, [store]);
   useEffect(() => {
     if (category === "chapters" && selected)
       remember(`${scope}:chapter`, selected);
   }, [category, scope, selected]);
   useEffect(() => {
     const unload = (event: BeforeUnloadEvent) => {
-      if (store.dirty || store.recovery) {
+      if (store.dirty) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -586,7 +605,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   }
   async function prepareForPublishing() {
     await store.flush();
-    return !store.dirty && store.state !== "error" && !store.recovery;
+    return !store.dirty && store.state !== "error";
   }
   async function leave(destination = "/books") {
     await store.flush();
@@ -595,7 +614,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       !(await confirm({
         title: t("Leave with unsaved edits?"),
         message:
-          t("Your edits are not saved online. A local recovery draft will remain if browser storage is available. Leave the studio?"),
+          t("Your latest edits are not saved yet. If you leave now, they will be lost. Leave the studio?"),
         confirmLabel: t("Leave studio"),
         cancelLabel: t("Keep writing"),
       }))
@@ -611,7 +630,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     <main
       lang={language}
       dir={language === "he" ? "rtl" : "ltr"}
-      className={`ws ws-studio ${tasks ? "ws-tasks-open" : ""} ${dark ? "ws-dark" : ""} ${activeDraft && !chapterBible ? "ws-draft-mode" : ""}`}
+      className={`ws ws-studio ${tasks ? "ws-tasks-open" : ""} ${dark ? "ws-dark" : ""} ${activeDraft && !chapterBible ? "ws-draft-mode" : ""} ${storyMapFocus ? "ws-storymap-focus" : ""}`}
       style={{
         "--ws-font-size": `${size}px`,
         "--ws-word-highlight": wordColor,
@@ -647,14 +666,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             value={item.format || "prose"}
             onClose={() => setFormatChapter(null)}
             onApply={format => {
-              if (!store.recovery) {
-                const text =
-                  format === "prose"
-                    ? proseBlocks(item.text)
-                    : screenplayStart(item.text);
-                updateItem({ format, text });
-                if (text !== item.text) setRestoreKey(key => key + 1);
-              }
+              const text =
+                format === "prose"
+                  ? proseBlocks(item.text)
+                  : screenplayStart(item.text);
+              updateItem({ format, text });
+              if (text !== item.text) setRestoreKey(key => key + 1);
               setFormatChapter(null);
             }}
           />
@@ -672,7 +689,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           <input
             aria-label={t("Book title")}
             value={book.name}
-            disabled={!!store.recovery}
             onChange={event =>
               store.edit(current => ({
                 ...current,
@@ -750,8 +766,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   </button>
                 ))}
                 <hr />
-                <button disabled={!!store.recovery} onClick={() => addDraft()}>{t("Create draft from Main")}</button>
-                <button disabled={!!store.recovery} onClick={() => addDraft(true)}>{t("Create blank draft")}</button>
+                <button onClick={() => addDraft()}>{t("Create draft from Main")}</button>
+                <button onClick={() => addDraft(true)}>{t("Create blank draft")}</button>
                 {mainBackups.length > 0 && (
                   <details className="ws-main-backups">
                     <summary>{t("Main backups ({0})", mainBackups.length)}</summary>
@@ -780,11 +796,11 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   {item.type === "chapters" && !preview && (
                     <button
                       type="button"
-                      disabled={!!store.recovery || !!activeDraft}
+                      disabled={!!activeDraft}
                       onClick={() => setFormatChapter(item.id)}
                     >{t("Chapter Format")}</button>
                   )}
-                  <button disabled={!!store.recovery} onClick={removeItem}>
+                  <button onClick={removeItem}>
                     {labels.remove}
                   </button>
                   <hr />
@@ -795,7 +811,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               {canPublish && (
                 <button
                   type="button"
-                  disabled={!!store.recovery}
                   onClick={() => setPublishOpen(true)}
                   aria-haspopup="dialog"
                 >{t("Publish EPUB")}</button>
@@ -808,7 +823,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               <button
                 type="button"
                 className="ws-menu-danger"
-                disabled={!!store.recovery}
                 onClick={() => void archiveBook()}
               >{t("Archive book")}</button>
             </div>
@@ -819,39 +833,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         <div className="ws-notice ws-error" role="alert">
           {t(store.error)}{" "}
           <button onClick={() => download(book, "json")}>{t("Download draft backup")}</button>
-        </div>
-      )}
-      {store.storageError && (
-        <div className="ws-notice ws-error" role="alert">{t("Browser recovery storage is unavailable or full. Keep this page open until saved, or download a backup.")}</div>
-      )}
-      {store.recovery && (
-        <div className="ws-notice" role="alert">
-          <strong>{t("A local draft is waiting.")}</strong>{" "}
-          {store.canRestore()
-            ? t("Restore your unsaved writing or keep the server version.")
-            : t("The server version changed. Download your draft to compare before discarding it.")}{" "}
-          {store.canRestore() && (
-            <button
-              onClick={() => {
-                store.restore();
-                setRestoreKey(n => n + 1);
-              }}
-            >{t("Restore draft")}</button>
-          )}
-          <button onClick={() => download(store.recovery!.book, "json")}>{t("Download recovery draft")}</button>
-          <button
-            onClick={async () => {
-              if (
-                await confirm({
-                  title: t("Discard recovery draft?"),
-                  message:
-                    t("Discard the local recovery draft and keep the server version?"),
-                  confirmLabel: t("Discard draft"),
-                })
-              )
-                store.discardRecovery();
-            }}
-          >{t("Keep server version")}</button>
         </div>
       )}
       <dialog
@@ -870,7 +851,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             {t("Book language")}
             <select
               value={language}
-              disabled={!!store.recovery}
               onChange={event => {
                 const language = event.target.value === "he" ? "he" : "en";
                 store.edit(current => ({ ...current, language }));
@@ -921,7 +901,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               min="1"
               max={maxWordGoal}
               value={goalInput ?? goal}
-              disabled={!!store.recovery}
               onBlur={() => setGoalInput(null)}
               onChange={event => {
                 setGoalInput(event.target.value);
@@ -1063,7 +1042,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               </nav>
               <button
                 className="ws-add"
-                disabled={!!store.recovery}
                 onClick={addItem}
               >
                 ＋ {labels.add}
@@ -1093,6 +1071,9 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               setSelection(current => ({ ...current, chapters: chapterId }));
               changeSection("chapters", chapterId);
             }}
+            dark={dark}
+            focusMode={storyMapFocus}
+            onFocusModeChange={toggleStoryMapFocus}
           />
         )}
         {tasks && (
@@ -1125,7 +1106,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     className="ws-chapter-title"
                     aria-label={labels.titleField}
                     value={item.name || ""}
-                    readOnly={preview || !!store.recovery || !!activeDraft}
+                    readOnly={preview || !!activeDraft}
                     placeholder={labels.untitled}
                     onChange={event => updateItem({ name: event.target.value })}
                   />
@@ -1158,8 +1139,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       focusKey={item.type === "chapters" ? `${scope}:focus:${item.id}` : undefined}
                       onFocusingChange={setFocusing}
                       aiEditing={chapter ? { bookId: book.id, chapterId: chapter.id, annotations: chapter.annotations, onDraft: aiDraft } : undefined}
-                      readOnly={preview || !!store.recovery || !!activeDraft}
-                      annotationsReadOnly={!!store.recovery || !!activeDraft}
+                      readOnly={preview || !!activeDraft}
+                      annotationsReadOnly={!!activeDraft}
                       reading={preview && !activeDraft}
                       readingPosition={pageControls ? readingPosition : undefined}
                       audiobookState={audiobookState}
@@ -1193,7 +1174,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   </>
                 )}
               </article>
-              {chapter && chapter.drafts?.filter(d => d.id === draftId || visitedDrafts.includes(d.id)).map(draft => <DraftPane key={`${chapter.id}:${draft.id}:${restoreKey}`} chapter={chapter} draft={draft} active={!chapterBible && draft.id === activeDraft?.id} readOnly={!!store.recovery || preview}
+              {chapter && chapter.drafts?.filter(d => d.id === draftId || visitedDrafts.includes(d.id)).map(draft => <DraftPane key={`${chapter.id}:${draft.id}:${restoreKey}`} chapter={chapter} draft={draft} active={!chapterBible && draft.id === activeDraft?.id} readOnly={preview}
                 manuscriptId={book.id}
                 matchingMain={draft.id === matchingDraft?.id}
                 reading={draft.id === activeDraft?.id && view === "read" && pageControls} audiobookKey={mobilePane} audiobookHeader={audiobookHeader}
@@ -1210,7 +1191,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
               <p>{t("Add your first") + " "}{labels.noun}{language === "he" && " "}{t(", and make it yours.")}</p>
               <button
                 className="ws-primary"
-                disabled={!!store.recovery}
                 onClick={addItem}
               >
                 ＋ {labels.create}

@@ -126,16 +126,17 @@ async function add(book: Book): Promise<Book> {
 
 /**
  * Saves only what changed between `base` (the last version the server
- * confirmed) and `book`. A note or a task sends a few KB, not the whole book.
+ * confirmed) and `book`, with no version check: the latest save wins.
+ * A note or a task sends a few KB, not the whole book.
  * Publishing settings are saved by the Publish EPUB dialog and never diffed.
  */
 async function update(book: Book, base: Book): Promise<BookChangesResult> {
   const changes = diffBook(base, book);
   if (!changes.length) return { id: book.id, updatedAt: String(book.updatedAt), wordGoal: book.wordGoal };
-  const request: BookChangesRequest = { updatedAt: String(book.updatedAt), changes };
+  // No updatedAt: the studio's latest save wins. The changes are field-level, so a
+  // retry after an uncertain response sends the same values again.
+  const request: BookChangesRequest = { changes };
   try {
-    // Keep timeout scoped to manuscript writes; an uncertain response retains
-    // the recovery draft and the server version check makes retries safe.
     const response = await axios.patch<JsendResponse>(
       `/api/${baseUrl}/${book.id}/changes`,
       request,
@@ -146,7 +147,7 @@ async function update(book: Book, base: Book): Promise<BookChangesResult> {
     if (axios.isAxiosError(error)) {
       throw new Error(
         error.response?.data?.message ||
-          "The save could not be confirmed. Check your connection and retry; your draft is kept locally when storage is available.",
+          "The save could not be confirmed. Check your connection and retry.",
       );
     }
     throw error;

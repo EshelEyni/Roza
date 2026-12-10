@@ -279,7 +279,7 @@ export function ManuscriptEditor({
     return () => onFocusingChange?.(false);
   }, [focusing, onFocusingChange]);
   useEffect(() => {
-    // Read mode, recovery and drafts are read-only: leave focus mode, never resume it silently.
+    // Read mode and drafts are read-only: leave focus mode, never resume it silently.
     if (readOnly) setFocusMode(null);
   }, [readOnly]);
   useEffect(() => {

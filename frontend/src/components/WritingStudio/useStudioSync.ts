@@ -55,7 +55,6 @@ export function useStudioSync({
     const controller = new AbortController();
 
     async function takeIn() {
-      if (store.recovery) return;
       const version = await bookApi.getVersion(bookId, controller.signal);
       if (stopped || sameTime(version, store.version)) return;
       await store.hold();
@@ -63,7 +62,7 @@ export function useStudioSync({
         // A save that just finished may have caught up with the server.
         if (stopped || sameTime(version, store.version)) return;
         const server = { ...(await bookApi.getLatest(bookId, controller.signal)), publishing: undefined };
-        if (stopped || store.recovery || sameTime(server.updatedAt, store.version)) return;
+        if (stopped || sameTime(server.updatedAt, store.version)) return;
         let choice: ConflictChoice = "mine";
         const { t, confirm } = latest.current;
         const conflicts = findConflicts(store.confirmedBook, store.book, server);
@@ -118,12 +117,11 @@ export function useStudioSync({
     const stopListening = onBookUpdate(id => {
       if (!id || id === bookId) void check();
     });
-    // A save that the server refused because the book changed: take in the new version now.
-    let staleSave = false;
+    // A save landed on a version this studio has not seen: take in that version now.
+    let wasBehind = false;
     const stopWatchingSaves = store.subscribe(() => {
-      const stale = store.state === "error" && store.error.includes("changed in another session");
-      if (stale && !staleSave) void check();
-      staleSave = stale;
+      if (store.behind && !wasBehind) void check();
+      wasBehind = store.behind;
     });
     const timer = window.setInterval(visible, SYNC_INTERVAL_MS);
     document.addEventListener("visibilitychange", visible);

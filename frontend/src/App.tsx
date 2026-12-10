@@ -21,6 +21,9 @@ import { safeReturnPath } from "./services/readerMode";
 import { DEFAULT_FAVICON, READER_FAVICON, useFavicon } from "./hooks/useFavicon";
 
 const PageNotFound = lazy(() => import("./pages/PageNotFound"));
+const StoryMapPanelWindow = lazy(() => import("./components/WritingStudio/StoryMapPanelWindow"));
+/** The Story Map details panel, opened in its own window. It shows no app chrome. */
+const storyMapPanelPath = "/story-map-panel/:id";
 
 /** The app's default entry pages, where restoring the last visited page applies. */
 function isLandingPath(pathname: string) {
@@ -65,12 +68,14 @@ function geRouteElement(route: TypeOfRoute) {
 function App() {
   const { i18n } = useTranslation();
   const { loggedInUser, isFetchedLoggedInUser } = useLoginWithToken();
-  useOfflineBooks(loggedInUser);
+  const location = useLocation();
+  // A second window of an open studio: it is not a page the author visits.
+  const isStoryMapPanel = !!useMatch(storyMapPanelPath);
+  useOfflineBooks(isStoryMapPanel ? null : loggedInUser);
   const { updateUser } = useUpdateUser();
   const [restoredAccountKey, setRestoredAccountKey] = useState<string | null>(null);
   const lastProfilePage = useRef<{ key: string; pathname: string } | null>(null);
   const navigate = useNavigate();
-  const location = useLocation();
   const currentPage = `${location.pathname}${location.search}${location.hash}`;
   const accountKey = loggedInUser ? `lastVisitedPage:${loggedInUser.id}` : null;
   const isReaderOpen = !!useMatch("/reader/:id");
@@ -105,6 +110,7 @@ function App() {
     (location.state as { from?: unknown } | null)?.from,
   );
   useEffect(() => {
+    if (isStoryMapPanel) return;
     if (!accountKey) {
       setRestoredAccountKey(null);
       lastProfilePage.current = null;
@@ -139,6 +145,7 @@ function App() {
     accountKey,
     authReturnPath,
     currentPage,
+    isStoryMapPanel,
     location.pathname,
     loggedInUser?.lastVisitedPage,
     loggedInUser?.roles,
@@ -147,16 +154,16 @@ function App() {
   ]);
 
   useEffect(() => {
-    if (authReturnPath || !accountKey || restoredAccountKey !== accountKey) return;
+    if (isStoryMapPanel || authReturnPath || !accountKey || restoredAccountKey !== accountKey) return;
     try {
       window.sessionStorage.setItem(accountKey, currentPage);
     } catch {
       // The profile remains available when browser storage is blocked.
     }
-  }, [accountKey, authReturnPath, currentPage, restoredAccountKey]);
+  }, [accountKey, authReturnPath, currentPage, isStoryMapPanel, restoredAccountKey]);
 
   useEffect(() => {
-    if (authReturnPath || !loggedInUser || !accountKey || restoredAccountKey !== accountKey)
+    if (isStoryMapPanel || authReturnPath || !loggedInUser || !accountKey || restoredAccountKey !== accountKey)
       return;
     const pathname = location.pathname;
     const previousPage = lastProfilePage.current;
@@ -167,7 +174,16 @@ function App() {
     if (loggedInUser.lastVisitedPage !== pathname) {
       updateUser({ ...loggedInUser, lastVisitedPage: pathname });
     }
-  }, [accountKey, authReturnPath, location.pathname, loggedInUser, restoredAccountKey, updateUser]);
+  }, [accountKey, authReturnPath, isStoryMapPanel, location.pathname, loggedInUser, restoredAccountKey, updateUser]);
+
+  if (isStoryMapPanel)
+    return (
+      <Suspense fallback={<Loader isPageLoader={true} />}>
+        <Routes>
+          <Route path={storyMapPanelPath} element={<StoryMapPanelWindow />} />
+        </Routes>
+      </Suspense>
+    );
 
   return (
     <div
