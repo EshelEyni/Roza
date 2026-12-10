@@ -1,6 +1,6 @@
 # OpenAI audiobook backend — frontend handoff
 
-Backend API contract, connected to the reader's Audiobook Mode frontend. See [frontend behavior and local testing](../../docs/reader-tts-mvp.md). A book may now store an optional `audiobookNarrator` preference; existing books require no migration. No Docker, nginx or production settings are changed. Kokoro is absent. This runs in the existing Node backend; there is no model inference on EC2 and no second container.
+Backend API contract, connected to the reader's Audiobook Mode frontend. A book may now store an optional `audiobookNarrator` preference; existing books require no migration. No Docker, nginx or production settings are changed. Kokoro is absent. This runs in the existing Node backend; there is no model inference on EC2 and no second container.
 
 ## Enable deliberately
 
