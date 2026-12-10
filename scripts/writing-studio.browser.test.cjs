@@ -79,7 +79,7 @@ const initial = {
 };
 if (process.env.CARD_SCROLL_ONLY === '1') initial.chapters[0].description = paragraph('A complete chapter summary with selectable text. '.repeat(100));
 test(
-  "writing studio real components: library, editing, saves, recovery, organization, export and responsive layouts",
+  "writing studio real components: library, editing, direct saves, organization, export and responsive layouts",
   { timeout: 180000 },
   async () => {
     const { createServer } = await import(
@@ -190,7 +190,8 @@ test(
           saved = { ...saved, isArchived: incoming.isArchived, updatedAt: new Date().toISOString() };
           books[books.findIndex((b) => b.id === saved.id)] = saved;
         } else {
-          if (incoming.updatedAt !== saved.updatedAt) {
+          // Writing Studio sends no version: its latest save wins. Other clients may still send one.
+          if (incoming.updatedAt !== undefined && incoming.updatedAt !== saved.updatedAt) {
             res.statusCode = 409;
             return res.end(
               JSON.stringify({
@@ -198,8 +199,10 @@ test(
               }),
             );
           }
+          const previousUpdatedAt = saved.updatedAt;
           saved = { ...applySave(saved, incoming), updatedAt: new Date().toISOString() };
           books[books.findIndex((b) => b.id === saved.id)] = saved;
+          return res.end(JSON.stringify({ status: "success", data: { ...saved, previousUpdatedAt } }));
         }
         return res.end(JSON.stringify({ status: "success", data: saved }));
       }
@@ -446,20 +449,16 @@ test(
       const leaveDialog = page.getByRole('dialog',{name:'Leave with unsaved edits?'});
       await leaveDialog.getByRole('button',{name:'Keep writing',exact:true}).click();
       assert.equal(await editor.innerText(),'Recover after interruption');
-      await page.reload();
-      await page
-        .getByRole("button", { name: "Restore draft", exact: true })
-        .click();
-      await editor.waitFor();
-      assert.equal(await editor.innerText(), "Recover after interruption");
       fail = false;
-      await page.keyboard.press("Control+s");
+      await page.getByRole("button", { name: "Save failed · retry" }).click();
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
+      assert.equal(saved.chapters[1].text[0].children[0].text, "Recover after interruption");
       await editor.click();
       await page.keyboard.press("End");
       await page.keyboard.type(" Extra");
       await page.keyboard.press("Control+z");
-      assert.equal(await editor.innerText(), "Recover after interruption");
+      // Slate may merge the typing with the earlier fill into one undo step.
+      assert.doesNotMatch(await editor.innerText(), /Extra/);
       await page.keyboard.press("Control+Shift+z");
       assert.match(await editor.innerText(), /Extra/);
       await page
@@ -476,8 +475,8 @@ test(
       await page.screenshot({ path: path.join(screenshots, 'story-map-grid.png') });
       await toggleOverview(page);
       await page.setViewportSize({ width: 1365, height: 900 });
-      const writingMenu = page.locator('.ws-writing .ws-item-menu').filter({
-        has: page.locator('summary').filter({ hasText: /^More$/ }),
+      const writingMenu = page.locator('.ws-header .ws-item-menu').filter({
+        has: page.locator('summary.ws-more'),
       });
       await writingMenu.locator('summary').click();
       assert.equal(await writingMenu.getByRole('button', { name: /^(Move up|Move down|Duplicate)$/ }).count(), 0);
@@ -498,7 +497,7 @@ test(
         !saved.chapters.find((c) => c.name === "New chapter")
           ?.isArchived,
       );
-      await page.getByText("More", { exact: true }).click();
+      await page.locator(".ws-header summary.ws-more").click();
       await page
         .getByRole("button", { name: "Delete chapter", exact: true })
         .click();
@@ -520,7 +519,7 @@ test(
       await page.getByRole("button", { name: "All changes saved" }).waitFor();
       assert.ok(saved.notes.some(n => n.name === "Chapter 5 continuity"));
       const deleteNote = async () => {
-        await page.getByText("More", { exact: true }).click();
+        await page.locator(".ws-header summary.ws-more").click();
         await page.getByText("THIS NOTE", { exact: true }).waitFor();
         await page.getByRole("button", { name: "Delete note", exact: true }).click();
         await page.getByRole("dialog", { name: "Delete this note?" })
@@ -536,6 +535,7 @@ test(
       await deleteNote();
       assert.ok(saved.notes.every(n => n.isArchived));
       await chooseWorkspace(page, "Chapters");
+      await page.locator(".ws-header summary.ws-more").click();
       await page.getByRole("button", { name: "Options", exact: true }).click();
       const studioOptions = page.getByRole("dialog", { name: "Studio options" });
       assert.equal(await studioOptions.isVisible(), true);
@@ -682,6 +682,7 @@ test(
       assert.equal(await page.locator(".ws-writing").evaluate(el => el.scrollTop), scrollBefore);
       await page.keyboard.press("ArrowUp");
       assert.equal((await manuscriptMarks())[1]?.text, "fresh");
+      await page.locator(".ws-header summary.ws-more").click();
       await page.getByRole("button", { name: "Options", exact: true }).click();
       assert.ok((await studioOptions.boundingBox()).width < 390);
       await pickColor(studioOptions, "Word highlight color", "Lavender");
@@ -735,6 +736,7 @@ test(
       await page
         .getByRole("button", { name: "Create manuscript", exact: true })
         .click();
+      await page.locator(".ws-header summary.ws-more").click();
       await page.getByRole("button", { name: "Options", exact: true }).click();
       assert.equal(await goalInput.inputValue(), "50000");
       await studioOptions.getByRole("button", { name: "Close", exact: true }).click();
@@ -748,6 +750,7 @@ test(
       assert.equal(await editor.innerText(), "The first words.");
       assert.equal(saved.wordGoal, undefined);
       assert.equal(books.find(book => book.id === initial.id).wordGoal, 82_000);
+      await page.locator(".ws-header summary.ws-more").click();
       await page.getByRole("button", { name: "Options", exact: true }).click();
       assert.equal(await colorButton(studioOptions, "Word highlight color").innerText(), "Lavender");
       assert.equal(await colorButton(studioOptions, "Word text color").innerText(), "Navy");
@@ -795,37 +798,34 @@ test(
       await page.screenshot({
         path: path.join(screenshots, "studio-tablet-rtl.png"),
       });
+      // A newer server version (a Staging Room approval) never blocks a save: the latest save wins.
       saved = { ...saved, updatedAt: "2099-01-01T00:00:00.000Z" };
       books[books.findIndex((b) => b.id === saved.id)] = saved;
-      await editor.fill("Conflicting local draft");
-      await page.getByRole("button", { name: "Save failed · retry" }).waitFor();
+      await editor.fill("The latest save wins");
+      await page.getByRole("button", { name: "All changes saved" }).waitFor();
+      assert.equal(saved.chapters[0].text[0].children[0].text, "The latest save wins");
+      assert.equal(await page.getByRole("button", { name: "Save failed · retry" }).count(), 0);
+
+      // Typing saves once, after a short pause, with no browser copy of the book.
+      const savesBeforeTyping = saveCount;
+      await editor.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" again", { delay: 60 });
+      await page.getByRole("button", { name: "All changes saved" }).waitFor();
+      await page.waitForTimeout(1200);
+      assert.equal(saveCount, savesBeforeTyping + 1);
+      assert.equal(saved.chapters[0].text[0].children[0].text, "The latest save wins again");
+      assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("roza:writing-draft:")).length), 0);
+
+      // An old browser draft from an earlier version is deleted on load, and no notice appears.
+      const oldDraftKey = `roza:writing-draft:${saved.userId}:${saved.id}`;
+      await page.evaluate(key => localStorage.setItem(key, JSON.stringify({ book: { id: "x" }, base: "old" })), oldDraftKey);
       await page.reload();
-      await page
-        .getByRole("button", { name: "Download recovery draft", exact: true })
-        .waitFor();
-      assert.equal(
-        await page
-          .getByRole("button", { name: "Restore draft", exact: true })
-          .count(),
-        0,
-      );
-      await page
-        .getByRole("button", { name: "Keep server version", exact: true })
-        .click();
-      await page
-        .getByRole("dialog", { name: "Discard recovery draft?" })
-        .getByRole("button", { name: "Cancel", exact: true })
-        .click();
-      await page
-        .getByRole("button", { name: "Keep server version", exact: true })
-        .click();
-      await page
-        .getByRole("dialog", { name: "Discard recovery draft?" })
-        .getByRole("button", { name: "Discard draft", exact: true })
-        .click();
-      assert.ok(
-        !(await editor.innerText()).includes("Conflicting local draft"),
-      );
+      await editor.waitFor();
+      assert.equal(await page.getByText("A local draft is waiting.").count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Restore draft" }).count(), 0);
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), oldDraftKey), null);
+      assert.equal(await editor.innerText(), "The latest save wins again");
       await page
         .getByRole("button", { name: "Back to library", exact: true })
         .click();

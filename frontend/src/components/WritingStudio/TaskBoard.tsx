@@ -195,7 +195,7 @@ export function TaskBoardView({
           </select>
         </label>
       )}
-      <fieldset disabled={!!store.recovery}>
+      <fieldset>
         <DndContext
           sensors={sensors}
           collisionDetection={args =>
@@ -415,7 +415,6 @@ export function TaskBoardView({
               },
             });
           }}
-          disabled={!!store.recovery}
         />
       )}
       {confirmation && (
@@ -442,7 +441,6 @@ function CardDialog({
   update,
   close,
   remove,
-  disabled,
 }: {
   chapters: import("../../../../shared/types/books").Chapter[];
   onOpenBoard?: () => void;
@@ -452,7 +450,6 @@ function CardDialog({
   update: (patch: Partial<TaskCard>) => void;
   close: () => void;
   remove: () => void;
-  disabled: boolean;
 }) {
   const t = useStudioTranslation();
   const ref = useRef<HTMLDialogElement>(null);
@@ -475,7 +472,7 @@ function CardDialog({
         ×
       </button>
       <span className="ws-eyebrow">{t("IN") + " "}{list.title}</span>
-      <fieldset disabled={disabled}>
+      <fieldset>
         <label>{t("Title")}<input
             autoFocus
             value={card.title}

@@ -71,7 +71,7 @@ export function ChapterGeneralNotes({ store, chapter, inline = false, draft }: {
   const [newNote, setNewNote] = useState<string>();
   const version = draft ?? chapter;
   const notes = (version.annotations || []).filter(note => inline ? !note.general : note.general);
-  const readOnly = !!store.recovery || (!!draft && isMainBackup(draft));
+  const readOnly = !!draft && isMainBackup(draft);
   const editor = inline ? createEditor() : null;
   if (editor) editor.children = version.text;
   const title = inline ? t("Inline notes") : t("Notes");
@@ -93,7 +93,7 @@ export function ChapterGeneralNotes({ store, chapter, inline = false, draft }: {
     {confirmationDialog}
     <header className="cp-notes-heading">
       <div><div className="cp-notes-title"><h2>{title}</h2><span>{notes.length}</span></div>{!inline && <p>{t("Ideas, questions, and reminders for this chapter.")}</p>}</div>
-      {!inline && <button type="button" className="cp-notes-add" disabled={!!store.recovery} onClick={addNote}><span aria-hidden="true">+</span>{" " + t("Add note")}</button>}
+      {!inline && <button type="button" className="cp-notes-add" onClick={addNote}><span aria-hidden="true">+</span>{" " + t("Add note")}</button>}
     </header>
     {notes.length ? <div className="cp-notes-grid">{notes.map((note, index) => <NoteCard key={note.id} note={note} index={index} readOnly={readOnly} focus={newNote === note.id}
       context={editor ? inlineNoteContext(editor, note) : undefined}
@@ -101,6 +101,6 @@ export function ChapterGeneralNotes({ store, chapter, inline = false, draft }: {
       onDelete={async () => {
         if (await confirm({ title: t("Delete note?"), message: inline ? t("Delete this note from the chapter and manuscript?") : t("Delete this chapter’s note?"), confirmLabel: t("Delete note") }))
           change(all => all.filter(current => current.id !== note.id));
-      }} />)}</div> : inline ? <p className="ws-muted">{t("No inline notes in this chapter.")}</p> : <div className="cp-notes-empty"><h3>{t("A little space to think.")}</h3><p>{t("Keep chapter ideas here, alongside your story.")}</p><button type="button" disabled={!!store.recovery} onClick={addNote}>{t("Write your first note") + " "}<span aria-hidden="true">↗</span></button></div>}
+      }} />)}</div> : inline ? <p className="ws-muted">{t("No inline notes in this chapter.")}</p> : <div className="cp-notes-empty"><h3>{t("A little space to think.")}</h3><p>{t("Keep chapter ideas here, alongside your story.")}</p><button type="button" onClick={addNote}>{t("Write your first note") + " "}<span aria-hidden="true">↗</span></button></div>}
   </section>;
 }

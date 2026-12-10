@@ -262,6 +262,45 @@ test("the Studio save endpoint persists Hebrew and English and rejects invalid l
   expect(save).toHaveBeenCalledTimes(2);
 });
 
+test("the Studio save without a version wins over a newer book and retries a raced write", async () => {
+  const save = BookModel.collection.updateOne as jest.Mock;
+  const newer = new Date(date.getTime() + 60_000);
+  const newest = new Date(date.getTime() + 120_000);
+  const stored = (updatedAt: Date) => ({
+    _id: new Types.ObjectId(id),
+    userId: new Types.ObjectId("111111111111111111111111"),
+    name: "Novel",
+    updatedAt,
+  });
+  read.mockResolvedValueOnce(stored(newer)).mockResolvedValueOnce(stored(newest));
+  // Another write lands between the first read and its write.
+  save.mockResolvedValueOnce({ matchedCount: 0 }).mockResolvedValueOnce({ matchedCount: 1 });
+  const response = await request(app).patch(`/${id}/changes`).send({
+    changes: [{ type: "book", set: { language: "he" } }],
+  });
+  expect(response.status).toBe(200);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[1][0].updatedAt).toEqual(newest);
+  expect(response.body.data.previousUpdatedAt).toBe(newest.toISOString());
+  expect(new Date(response.body.data.updatedAt).getTime()).toBeGreaterThan(newest.getTime());
+});
+
+test("a save that sends a version still gets 409 when the book changed", async () => {
+  const save = BookModel.collection.updateOne as jest.Mock;
+  read.mockResolvedValue({
+    _id: new Types.ObjectId(id),
+    userId: new Types.ObjectId("111111111111111111111111"),
+    name: "Novel",
+    updatedAt: new Date(date.getTime() + 60_000),
+  });
+  const response = await request(app).patch(`/${id}/changes`).send({
+    updatedAt: date.toISOString(),
+    changes: [{ type: "book", set: { language: "he" } }],
+  });
+  expect(response.status).toBe(409);
+  expect(save).not.toHaveBeenCalled();
+});
+
 test("writing stats count active books and the words in their active chapters", async () => {
   const paragraph = (text: string) => [{ type: "paragraph", children: [{ text }] }];
   const exec = jest.fn().mockResolvedValue([

@@ -6,6 +6,7 @@ const { pathToFileURL } = require("node:url");
 const { createKokoroDesktop } = require("./kokoro/index.cjs");
 
 const { registerDevBoard } = require("./dev-board/index.cjs");
+const { createWindowOpenHandler } = require("./storyMapWindow.cjs");
 
 const origin = "https://roza.esheleyni.com";
 const renderer = path.join(__dirname, "renderer");
@@ -193,6 +194,17 @@ function registerTaskbarBadge(window) {
   });
 }
 
+/** Same-origin pages stay in the app; other https links open in the browser. */
+function guardNavigation(contents) {
+  contents.on("will-navigate", (event, url) => {
+    const target = new URL(url);
+    if (target.origin === origin && !isApi(target)) return;
+    event.preventDefault();
+    if (target.origin !== origin) openInBrowser(url);
+  });
+  contents.on("will-redirect", (event) => event.preventDefault());
+}
+
 function openInBrowser(url) {
   const target = new URL(url);
   if (target.protocol === "https:" && !target.username && !target.password) {
@@ -210,26 +222,17 @@ app.whenReady().then(async () => {
   registerRenderer(browserSession);
   kokoro.register();
 
-  const window = new BrowserWindow({
-    width: 1280,
-    height: 900,
-    webPreferences: {
-      session: browserSession,
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-      preload: path.join(__dirname, "preload.cjs"),
-    },
-  });
+  const webPreferences = {
+    session: browserSession,
+    sandbox: true,
+    contextIsolation: true,
+    nodeIntegration: false,
+    preload: path.join(__dirname, "preload.cjs"),
+  };
+  const window = new BrowserWindow({ width: 1280, height: 900, webPreferences });
   mainWindow = window;
 
-  window.webContents.on("will-navigate", (event, url) => {
-    const target = new URL(url);
-    if (target.origin === origin && !isApi(target)) return;
-    event.preventDefault();
-    if (target.origin !== origin) openInBrowser(url);
-  });
-  window.webContents.on("will-redirect", (event) => event.preventDefault());
+  guardNavigation(window.webContents);
   window.webContents.on("did-navigate", (_event, url) => onPageNavigated(window, url));
   window.webContents.on("did-navigate-in-page", (_event, url, isMainFrame) => {
     if (isMainFrame) onPageNavigated(window, url);
@@ -239,9 +242,16 @@ app.whenReady().then(async () => {
     app, ipcMain, dialog, clipboard, shell, window, origin,
     checkAdmin: () => checkDesktopAccess(browserSession, "/api/dev-board/access"),
   });
-  window.webContents.setWindowOpenHandler(({ url }) => {
-    openInBrowser(url);
-    return { action: "deny" };
+  window.webContents.setWindowOpenHandler(createWindowOpenHandler({
+    origin, webPreferences, openInBrowser, getDisplays: () => screen.getAllDisplays(),
+  }));
+  window.webContents.on("did-create-window", (child) => {
+    guardNavigation(child.webContents);
+    // The pop-out opens nothing further inside the app.
+    child.webContents.setWindowOpenHandler(({ url }) => {
+      openInBrowser(url);
+      return { action: "deny" };
+    });
   });
 
   await window.loadURL(origin + "/");

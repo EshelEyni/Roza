@@ -16,6 +16,8 @@ require.extensions[".ts"] = (module, file) =>
   );
 const {
   DraftStore,
+  SAVE_DELAY_MS,
+  clearLegacyDrafts,
 } = require("../frontend/src/components/WritingStudio/draftStore.ts");
 const {
   manuscriptHtml,
@@ -126,7 +128,7 @@ test("serializes delayed saves and carries edits made while saving into the next
   assert.equal(calls[1].updatedAt, "2026-01-01T00:00:01.000Z");
   assert.equal(store.book.name, "Latest edit");
   assert.equal(store.state, "saved");
-  assert.equal(mem.getItem(store.key), null);
+  assert.equal(mem.getItem("roza:writing-draft:owner:book"), null);
   store.dispose();
 });
 test("failed save preserves latest draft and retries explicitly", async () => {
@@ -143,53 +145,14 @@ test("failed save preserves latest draft and retries explicitly", async () => {
   store.edit((b) => ({ ...b, name: "Keep me" }));
   await store.flush();
   assert.equal(store.state, "error");
-  assert.equal(JSON.parse(mem.getItem(store.key)).book.name, "Keep me");
+  assert.equal(store.book.name, "Keep me");
+  assert.equal(store.dirty, true);
   store.edit((b) => ({ ...b, name: "More writing" }));
   fail = false;
   await store.flush();
   assert.equal(store.state, "saved");
   assert.equal(store.book.name, "More writing");
   store.dispose();
-});
-test("recovery is explicit and refuses to restore over a changed server version", async () => {
-  const mem = storage();
-  const first = new DraftStore(book(), async (b) => b, mem);
-  first.edit((b) => ({ ...b, name: "Recovered" }));
-  first.dispose();
-  const recovered = new DraftStore(book(), async (b) => b, mem);
-  assert.ok(recovered.recovery);
-  assert.equal(recovered.book.name, "Novel");
-  recovered.restore();
-  assert.equal(recovered.book.name, "Recovered");
-  recovered.dispose();
-  const conflicting = new DraftStore(
-    { ...book(), updatedAt: "changed" },
-    async (b) => b,
-    mem,
-  );
-  assert.equal(conflicting.canRestore(), false);
-  conflicting.restore();
-  assert.equal(conflicting.book.name, "Novel");
-  assert.ok(conflicting.recovery);
-  conflicting.dispose();
-});
-test("navigation disposal retains unsent edits; storage failure is visible", () => {
-  const mem = storage();
-  const store = new DraftStore(book(), async (b) => b, mem);
-  store.edit((b) => ({ ...b, name: "Leaving" }));
-  store.dispose();
-  assert.equal(JSON.parse(mem.getItem(store.key)).book.name, "Leaving");
-  const full = new DraftStore(book(), async (b) => b, {
-    getItem: () => null,
-    setItem: () => {
-      throw Error("quota");
-    },
-    removeItem: () => {},
-  });
-  full.edit((b) => ({ ...b, name: "Keep open" }));
-  assert.equal(full.storageError, true);
-  assert.equal(full.dirty, true);
-  full.dispose();
 });
 test("word count joins marked leaves; export preserves structure, escapes HTML and excludes archived chapters", () => {
   const text = [
@@ -221,32 +184,6 @@ test("word count joins marked leaves; export preserves structure, escapes HTML a
   assert.ok(!html.includes("Hidden"));
   assert.ok(html.indexOf("First") < html.indexOf("Last"));
 });
-test("a late save acknowledgement does not erase a newer recovery draft from another instance", async () => {
-  const mem = storage();
-  let release;
-  const store = new DraftStore(
-    book(),
-    async (b) => {
-      await new Promise((resolve) => (release = resolve));
-      return { ...b, updatedAt: "confirmed" };
-    },
-    mem,
-  );
-  store.edit((b) => ({ ...b, name: "Older instance" }));
-  const saving = store.flush();
-  const newer = JSON.stringify({
-    book: { ...book(), name: "Newer instance" },
-    base: book().updatedAt,
-    owner: "another",
-    revision: 1,
-  });
-  mem.setItem(store.key, newer);
-  release();
-  await saving;
-  assert.equal(mem.getItem(store.key), newer);
-  store.dispose();
-});
-
 test("preview renderer preserves formatting and escapes manuscript HTML", () => {
   const { richTextHtml } = require("../frontend/src/components/WritingStudio/manuscript.ts");
   const html = richTextHtml([
@@ -344,4 +281,91 @@ test("adopting a server version with no local edits clears a stale-save error", 
   assert.equal(store.state, "saved");
   assert.equal(store.dirty, false);
   assert.equal(store.error, "");
+});
+
+test("edits never write the book to browser storage and save once after the pause", async () => {
+  const writes = [];
+  const mem = {
+    getItem: () => null,
+    setItem: (key) => writes.push(key),
+    removeItem: () => {},
+  };
+  const calls = [];
+  const store = new DraftStore(book(), async snapshot => {
+    calls.push(snapshot);
+    return { ...snapshot, updatedAt: "2026-01-02T00:00:00.000Z" };
+  }, mem);
+  store.edit(b => ({ ...b, name: "N" }));
+  store.edit(b => ({ ...b, name: "No" }));
+  store.edit(b => ({ ...b, name: "Novel two" }));
+  assert.equal(store.state, "pending");
+  assert.ok(SAVE_DELAY_MS >= 700 && SAVE_DELAY_MS <= 1000);
+  await new Promise(resolve => setTimeout(resolve, SAVE_DELAY_MS + 150));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, "Novel two");
+  assert.equal(store.state, "saved");
+  assert.deepEqual(writes, []);
+  assert.equal("recovery" in store, false);
+  store.dispose();
+});
+
+test("leaving the studio sends pending edits instead of keeping a local copy", async () => {
+  const calls = [];
+  const store = new DraftStore(book(), async snapshot => {
+    calls.push(snapshot);
+    return { ...snapshot, updatedAt: "2026-01-02T00:00:00.000Z" };
+  }, storage());
+  store.edit(b => ({ ...b, name: "Leaving" }));
+  store.dispose();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, "Leaving");
+});
+
+test("old browser drafts are deleted and other studio settings stay", () => {
+  const map = new Map([
+    ["roza:writing-draft:owner:book", "{}"],
+    ["roza:writing-draft:owner:other", "{}"],
+    ["roza:studio:sidebar", "hidden"],
+    ["roza:studio:owner:book:goal", "60000"],
+  ]);
+  const local = {
+    get length() { return map.size; },
+    key: index => [...map.keys()][index] ?? null,
+    removeItem: key => map.delete(key),
+  };
+  clearLegacyDrafts(local);
+  assert.deepEqual([...map.keys()], ["roza:studio:sidebar", "roza:studio:owner:book:goal"]);
+  clearLegacyDrafts({ get length() { throw new Error("blocked"); }, key: () => null, removeItem: () => {} });
+});
+
+test("a save that lands on an unseen server version marks the store behind until it adopts", async () => {
+  const store = new DraftStore(book(), async snapshot => ({
+    ...snapshot,
+    updatedAt: "2026-03-01T00:00:00.000Z",
+    previousUpdatedAt: "2026-02-01T00:00:00.000Z",
+  }), storage());
+  store.edit(b => ({ ...b, name: "Mine" }));
+  await store.flush();
+  assert.equal(store.state, "saved");
+  assert.equal(store.behind, true);
+  // The base stays old, so the studio sync sees the server version as new.
+  assert.equal(store.version, book().updatedAt);
+  const server = { ...book(), name: "Mine", notes: [{ id: "n", name: "Approved" }], updatedAt: "2026-03-01T00:00:00.000Z" };
+  store.adopt(server, structuredClone(server));
+  assert.equal(store.behind, false);
+  assert.equal(store.version, "2026-03-01T00:00:00.000Z");
+  assert.equal(store.dirty, false);
+});
+
+test("a save on the version the store knows moves the base forward", async () => {
+  const store = new DraftStore(book(), async snapshot => ({
+    ...snapshot,
+    updatedAt: "2026-03-01T00:00:00.000Z",
+    previousUpdatedAt: book().updatedAt,
+  }), storage());
+  store.edit(b => ({ ...b, name: "Mine" }));
+  await store.flush();
+  assert.equal(store.behind, false);
+  assert.equal(store.version, "2026-03-01T00:00:00.000Z");
 });
