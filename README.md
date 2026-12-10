@@ -150,7 +150,7 @@ The backend calls `dotenv.config()` without an explicit path, so it reads `.env`
 | `READER_AUDIOBOOK_OPENAI_API_KEY` | Optional dedicated narration key; empty means reuse `OPENAI_API_KEY`. |
 | `GOOGLE_TRANSLATE_API_KEY` | Optional Google Cloud Translation Basic v2 dictionary fallback. |
 
-To enable OpenAI narration, configure a real backend API key, set `READER_AUDIOBOOK_ENABLED=true`, restart the local backend, and reopen Audiobook Mode. System voices need no API key. See [Audiobook setup and limitations](docs/reader-tts-mvp.md).
+To enable OpenAI narration, configure a real backend API key, set `READER_AUDIOBOOK_ENABLED=true`, restart the local backend, and reopen Audiobook Mode. System voices need no API key. See [Audiobook backend setup](backend/docs/audiobook-openai-api.md).
 
 The backend port is fixed at `3030`; there is no `PORT` setting. The frontend has no custom environment variables and needs no `.env`. Both real `.env` files are ignored by Git and excluded from the root Docker build context. Keep real credentials out of the example files and browser code. AWS deployment repository variables and server deployment configuration are separate from the application's dotenv settings.
 
@@ -282,7 +282,7 @@ The production server serves both the UI and `/api/` on port 3030. The frontend 
 
 ## Docker
 
-For manually triggered GitHub Actions redeployment of the existing Docker Hub image to AWS EC2, follow [the deployment setup guide](docs/manual-deployment.md).
+The [Deploy Roza workflow](.github/workflows/deploy-roza.yml) supports manual redeployment of the existing Docker Hub image to AWS EC2.
 
 The root `Dockerfile` builds the frontend and backend and copies frontend assets into the final server image. Run from the repository root:
 
@@ -323,7 +323,7 @@ The root browser route redirects to `/home`. All listed screens except `/home` u
 
 ### Claude connector
 
-`/mcp` is an MCP server for Claude's custom connectors. From any Claude app, Claude can work on your Dev Board and Staging Room: tickets, attachments, staged projects and chapters. It cannot reach the live books, users or anything else, and it cannot permanently delete anything. Staged changes reach the live books only when you push them in the Staging Room. Sign-in uses OAuth with a connector passphrase. The connector is off unless `MCP_DB_URL`, `MCP_PUBLIC_URL`, `MCP_TOKEN_SECRET`, `MCP_PASSPHRASE` and `MCP_OWNER_USER_ID` are set. See [docs/claude-connector.md](docs/claude-connector.md) for setup, the MongoDB user it needs, and how to rotate its keys.
+`/mcp` is an MCP server for Claude's custom connectors. From any Claude app, Claude can work on your Dev Board and Staging Room: tickets, attachments, staged projects and chapters. It cannot reach the live books, users or anything else, and it cannot permanently delete anything. Staged changes reach the live books only when you push them in the Staging Room. Sign-in uses OAuth with a connector passphrase. The connector is off unless `MCP_DB_URL`, `MCP_PUBLIC_URL`, `MCP_TOKEN_SECRET`, `MCP_PASSPHRASE` and `MCP_OWNER_USER_ID` are set.
 
 Book and review updates use `PATCH /:id`. Archiving is represented by entity fields rather than dedicated delete routes. Consult `backend/src/routers/` and controllers for exact payloads and access checks; a frontend route guard does not establish API authorization. Responses use shared JSend-style response types in `shared/types/system.ts`.
 
@@ -361,15 +361,13 @@ The backend package declares `ISC`, but the repository does not include a standa
 
 The private Reader library supports DRM-free reflowable EPUBs up to 25 MiB. Files are stored in MongoDB GridFS; no S3 credentials or AI API key are required for upload and reading.
 
-The Reader is available to signed-in administrators. The backend checks the current account role and enforces file and reading-state ownership. See [Feature access](docs/feature-access.md).
+The Reader is available to signed-in administrators. The backend checks the current account role and enforces file and reading-state ownership.
 
 Open **Reader** to upload an EPUB, then open a library card to read. The reader supports contents navigation, page buttons/arrow keys, continuous scrolling, text size, fonts, spacing, width, page colors, and fullscreen. Reading location and settings save to the database; an unsynced indicator offers retry, with browser-local recovery for pending changes. Original uploads and sanitized reading copies are kept private. Hebrew dictionary lookup, automatic vocabulary saves, and AI book chat are available. Details are below.
 
 Use the reader search button to find words or phrases across the book. The search panel shows the total number of matches and loads excerpts in batches of 25 as you scroll. Selecting a result opens and highlights its exact text location. Where the EPUB supplies published page numbers, those are shown; otherwise results use stable book locations and chapter names.
 
 Drag the footer progress thumb to jump through the book, or focus it and use the arrow keys, Home, or End. Seeking becomes available after the book location map is ready, works in both reading modes, and saves the resulting reading position.
-
-See [the Reader PRD](docs/epub-reader-prd.md) for the complete product scope.
 
 ### Reader AI chat
 
@@ -382,7 +380,7 @@ OPENAI_API_KEY=your-openai-api-key
 READER_AI_MODEL=gpt-4.1-mini
 ```
 
-`OPENAI_API_KEY` requires an API project with billing and access to the chosen model. `READER_AI_MODEL` is optional and defaults to `gpt-4.1-mini`; choose a model compatible with the OpenAI Responses API and the configured output limit. These variables are never sent to the frontend. Use Node.js 20 or later for the backend's built-in `fetch` implementation. The Reader role gate applies to every chat endpoint. See [Feature access](docs/feature-access.md).
+`OPENAI_API_KEY` requires an API project with billing and access to the chosen model. `READER_AI_MODEL` is optional and defaults to `gpt-4.1-mini`; choose a model compatible with the OpenAI Responses API and the configured output limit. These variables are never sent to the frontend. Use Node.js 20 or later for the backend's built-in `fetch` implementation. The Reader role gate applies to every chat endpoint.
 
 The backend resolves exact passages from the user's sanitized EPUB in GridFS. Limits are centralized in `backend/src/services/reader/readerAiConfig.ts`: 10,000 question characters, 20,000 selected-passage characters, 8,000 custom-instruction characters, up to eight retrieved excerpts totaling 16,000 characters, and four–six recent completed question/answer pairs within an 80,000-byte serialized UTF-8 budget. A persistent rolling summary carries older discussion. Up to two older relevant pairs can be recalled with exact wording within a separate 16,000-byte budget. These are conservative byte/character limits, not exact token counts; the combined serialized instructions/input are limited to 240,000 UTF-8 bytes before a provider call. Limits are ceilings, not targets to fill. There are no embedding API calls. Once the unsummarized tail exceeds six pairs, one summary call compacts the older part and normally leaves four pairs in full. This allows the next two requests to reuse the summary; the following update adds only newly aged turns. Summaries use the selected model, with a 45-second deadline, 1,800 output tokens for mini / 6,000 combined reasoning-output tokens for GPT-6, and a 6,000-character saved-summary ceiling (the prompt targets 4,000). They therefore incur additional API usage only when updated. Legacy long chats are compacted in bounded batches, at most one summary call per request; uncovered history remains visibly disclosed. Large source turns can reduce batching efficiency.
 
