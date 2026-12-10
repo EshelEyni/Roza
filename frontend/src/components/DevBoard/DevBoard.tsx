@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { H1 } from "../App/H1";
 import { Button } from "../Buttons/Button";
 import Markdown from 'react-markdown';
@@ -73,8 +74,13 @@ function compareTicketDates(a: Ticket, b: Ticket, direction: number) {
 
 export function DevBoard({ account }: { account: string }) {
   const api = useMemo(() => createDevBoardApi(account), [account]);
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const queryKey = ['devBoard', account];
+  const { data: tickets = [], error, isPending } = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => api.read(signal),
+    staleTime: 60_000,
+  });
   const [importNotice, setImportNotice] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
@@ -89,48 +95,17 @@ export function DevBoard({ account }: { account: string }) {
   const [addingProject, setAddingProject] = useState(false);
   const { confirm, confirmationDialog } = useConfirmation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const loading = useRef(false);
   const writing = useRef(false);
   const current = tickets.find((ticket) => ticket.id === selected);
   const modalOpen = !!(draft || current);
 
-  useEffect(() => {
-    let active = true;
-    async function refresh() {
-      if (loading.current || writing.current) return;
-      loading.current = true;
-      try {
-        const next = await api.read();
-        if (writing.current) return;
-        if (active) {
-          setTickets(next);
-          setError('');
-        }
-      } catch (problem) {
-        if (active) setError(String(problem));
-      } finally {
-        loading.current = false;
-      }
-    }
-    async function sync() {
-      if (writing.current) return;
-      try {
-        const result = await api.importChanges();
-        if (active && result) setImportNotice(importMessage(result));
-      } catch (problem) {
-        if (active) setImportNotice(String(problem));
-      }
-      if (active) await refresh();
-    }
-    void sync();
-    const timer = window.setInterval(sync, 2500);
-    window.addEventListener('focus', refresh);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-    };
-  }, [api]);
+  async function updateTickets(next?: Ticket[]) {
+    const board = { queryKey, exact: true };
+    // An older in-flight GET must not overwrite a completed edit.
+    await queryClient.cancelQueries(board);
+    if (next) queryClient.setQueryData(queryKey, next);
+    else await queryClient.invalidateQueries(board, { throwOnError: true });
+  }
 
   useEffect(() => {
     const element = dialog.current!;
@@ -146,6 +121,7 @@ export function DevBoard({ account }: { account: string }) {
   }
 
   async function action(run: () => Promise<void>) {
+    if (writing.current) return;
     writing.current = true;
     setBusy(true);
     setNotice('');
@@ -162,7 +138,7 @@ export function DevBoard({ account }: { account: string }) {
   function updateMetadata(ticket: Ticket, field: 'status' | 'priority', value: string) {
     if (writing.current || ticket[field] === value) return;
     void action(async () => {
-      setTickets(await api.updateMetadata(ticket.id, field, value));
+      await updateTickets(await api.updateMetadata(ticket.id, field, value));
       setNotice(field === 'status' ? 'Status saved.' : 'Priority saved.');
     });
   }
@@ -171,7 +147,7 @@ export function DevBoard({ account }: { account: string }) {
     event.preventDefault();
     if (!draft) return;
     void action(async () => {
-      setTickets(await api.save(draft));
+      await updateTickets(await api.save(draft));
       if (!draft.id) {
         setTrash(false);
         setProject('');
@@ -228,16 +204,16 @@ export function DevBoard({ account }: { account: string }) {
           </div>}
           {desktopFiles && <Button isSmall disabled={busy} onClick={() => void action(async () => {
             try {
-              if (!await api.chooseImport()) return;
-              const result = await api.importChanges();
-              setTickets(await api.read());
-              if (result) setImportNotice(importMessage(result, 'Import complete.'));
+              const result = await api.importFolder();
+              if (!result) return;
+              await updateTickets();
+              setImportNotice(importMessage(result, 'Import complete.'));
             } catch (problem) { setImportNotice(String(problem)); }
           })}>Import ticket folder</Button>}
         </div>
         {importNotice && <p role="status">{importNotice}</p>}
-        {error && <p className="alert" role="alert">{error}</p>}
-        {!error && !visible.length && <p className="empty">{query.trim() ? 'No tickets match your search.' : trash ? 'Trash is empty.' : 'Paste a ticket to get started.'}</p>}
+        {error && <p className="alert" role="alert">{error.message}</p>}
+        {!isPending && !error && !visible.length && <p className="empty">{query.trim() ? 'No tickets match your search.' : trash ? 'Trash is empty.' : 'Paste a ticket to get started.'}</p>}
         {groups.map(([name, group]) => (
           <section className={name === null ? undefined : 'group'} key={name ?? 'ungrouped'}>
             {name !== null && <h2>{name}<span>{group.length}</span></h2>}
@@ -323,7 +299,7 @@ export function DevBoard({ account }: { account: string }) {
                 {desktopFiles && !current.deletedAt && <button className="ui-btn ui-btn-small" disabled={busy} onClick={() => void action(async () => {
                   const result = await api.addAttachments(current.id);
                   if (!result) return;
-                  setTickets(result.tickets);
+                  if (result.saved) await updateTickets();
                   const summary = result.saved ? 'Attached ' + result.saved + (result.saved === 1 ? ' file.' : ' files.') : '';
                   setNotice([summary, result.failures.length ? 'Could not copy ' + result.failures.join(', ') : ''].filter(Boolean).join(' '));
                 })}>Add files</button>}
@@ -349,10 +325,10 @@ export function DevBoard({ account }: { account: string }) {
                 confirmLabel: 'Delete forever',
               });
               if (!confirmed) return;
-              setTickets(await api.deleteForever(current.id));
+              await updateTickets(await api.deleteForever(current.id));
               close();
             })}>Delete forever</Button>}
-            <Button variant={current.deletedAt ? "primary" : "danger"} disabled={busy} onClick={() => void action(async () => { setTickets(await api.trash(current.id, !current.deletedAt)); close(); })}>{current.deletedAt ? 'Restore ticket' : 'Move to trash'}</Button>
+            <Button variant={current.deletedAt ? "primary" : "danger"} disabled={busy} onClick={() => void action(async () => { await updateTickets(await api.trash(current.id, !current.deletedAt)); close(); })}>{current.deletedAt ? 'Restore ticket' : 'Move to trash'}</Button>
           </footer>
         </>}
       </dialog>
