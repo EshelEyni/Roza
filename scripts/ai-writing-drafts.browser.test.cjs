@@ -494,7 +494,7 @@ test(
       await page
         .getByRole("button", { name: "Close draft", exact: true })
         .click();
-      await page.getByRole("button", { name: "Chapter Bible", exact: true }).click();
+      await page.getByRole("link", { name: "Chapter Bible", exact: true }).click();
       await page.getByRole("button", { name: /^AI Edit/ }).click();
       await page
         .getByRole("button", { name: "Generate suggestion", exact: true })
@@ -550,7 +550,7 @@ test(
       await page.locator(".ws-chapters button").nth(1).click();
       assert.equal(await page.locator(".ws-draft-pane:visible").count(), 0);
       assert.ok((await main.innerText()).includes("twenty years"));
-      await page.getByRole('button', {name:'Chapter Bible', exact:true}).click();
+      await page.getByRole('link', {name:'Chapter Bible', exact:true}).click();
       await page.getByRole('button', {name:'Notes', exact:true}).click();
       await page.getByRole('button', {name:'Add note', exact:true}).click();
       await page.getByRole('textbox', {name:'Note 1', exact:true}).fill('Keep the chapter quiet.');
@@ -569,7 +569,7 @@ test(
       await page.getByRole('button', {name:'Write', exact:true}).click();
       assert.equal(await page.getByRole('button', {name:'+ General Note', exact:true}).count(),0);
       assert.equal(await page.locator('.ws-annotation-card').filter({hasText:'Keep the chapter quiet.'}).count(),0);
-      await page.getByRole('button', {name:'Chapter Bible', exact:true}).click();
+      await page.getByRole('link', {name:'Chapter Bible', exact:true}).click();
       await page.getByRole('button', {name:'Notes', exact:true}).click();
       assert.equal(await page.getByRole('textbox', {name:'Note 1', exact:true}).inputValue(),'Keep the chapter quiet.');
       await page.getByRole('button', {name:'Delete note', exact:true}).click();

@@ -267,7 +267,7 @@ async function runAnnotations(exactSelectionOnly) {
           name: "Add note to line " + n,
           exact: true,
         });
-      const bibleButton = page.getByRole("button", { name: "Chapter Bible", exact: true });
+      const bibleButton = page.getByRole("link", { name: "Chapter Bible", exact: true });
       const writeButton = page.getByRole("button", { name: "Write", exact: true });
       await page.locator(".ws-line-number").nth(1).hover();
       await add(2).click();

@@ -2373,9 +2373,13 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-bible-button {
   font-size: 13px;
   padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: background 0.15s;
 }
 
-.ws .ws-bible-button[aria-pressed="true"] {
+.ws .ws-bible-button:hover,
+.ws .ws-bible-button[aria-current] {
   background: var(--ws-soft);
 }
 
