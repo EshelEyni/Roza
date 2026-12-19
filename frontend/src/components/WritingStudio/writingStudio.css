@@ -3208,6 +3208,8 @@ dialog.ws-publish-dialog p.ws-publish-status {
 }
 .ws-focus-hint kbd { font: inherit; font-weight: 600; unicode-bidi: isolate; }
 
+/* Sticks 1px above the pane edge, which clips the top rule only while stuck: the studio header already draws a line there. */
+.ws-draft-pane > .ws-toolbar { top: -1px; }
 /* Sticky formatting toolbar: edge to edge across the page, no top rule. */
 .ws-page > .ws-toolbar {
   border-top: 0;
