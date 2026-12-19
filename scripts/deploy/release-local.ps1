@@ -1,5 +1,5 @@
-# npm run deploy:local          builds the desktop app, publishes the Docker image, then redeploys AWS.
-# npm run deploy:local:restart  only the last step: AWS pulls the latest image and restarts Roza.
+# npm run build-deploy:ssh:with-desktop  builds and installs the desktop app, publishes the Docker image, then redeploys AWS.
+# npm run deploy:ssh                     only the last step: AWS pulls the latest image and restarts Roza.
 [CmdletBinding()]
 param(
     [switch]$RedeployOnly
@@ -12,7 +12,7 @@ $git = Get-Command git.exe -ErrorAction Stop
 $checkout = & $git.Source -C $invocationDirectory rev-parse --show-toplevel 2>$null
 if ($LASTEXITCODE -ne 0 -or !$checkout -or
     [IO.Path]::GetFullPath($checkout) -ne $repositoryRoot) {
-    throw "Run npm run deploy:local or deploy:local:restart from inside the local Roza checkout at $repositoryRoot."
+    throw "Run npm run build-deploy:ssh:with-desktop or deploy:ssh from inside the local Roza checkout at $repositoryRoot."
 }
 
 $rozaKey = Join-Path $env:USERPROFILE 'Documents\AWS\esheleyni_aws_server.pem'
@@ -27,10 +27,10 @@ $server = 'ubuntu@ec2-51-84-165-110.il-central-1.compute.amazonaws.com'
 Push-Location -LiteralPath $repositoryRoot
 try {
     if (!$RedeployOnly) {
-        & $npm.Source run desktop:build
+        & $npm.Source run desktop:build-install
         if ($LASTEXITCODE -ne 0) { throw "Desktop build failed (exit $LASTEXITCODE)." }
 
-        & $npm.Source run docker:publish
+        & $npm.Source run build-publish
         if ($LASTEXITCODE -ne 0) { throw "Docker publish failed (exit $LASTEXITCODE)." }
     }
 

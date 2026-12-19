@@ -34,7 +34,7 @@ try {
         Write-Host 'Dry run complete. No Docker commands were executed.'
     } else {
         Write-Host 'Published esheleyni/roza:latest. AWS has not been redeployed.'
-        Write-Host 'To deploy it, run: npm run deploy:roza'
+        Write-Host 'To deploy it, run: npm run deploy:github'
     }
 } finally {
     Pop-Location

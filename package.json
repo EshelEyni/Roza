@@ -8,16 +8,15 @@
     "dev:backend": "cd backend  && npm run dev",
     "dev:frontend": "cd frontend  && npm run dev",
     "desktop:dev": "node scripts/desktop-dev.cjs",
-    "desktop:build": "node desktop/scripts/build-and-open.cjs",
-    "desktop:install": "node desktop/scripts/build-and-open.cjs --install",
-    "docker:publish": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/publish-image.ps1",
-    "deploy:roza": "gh workflow run deploy-roza.yml --repo EshelEyni/Roza --ref main",
-    "deploy:watch": "gh run watch --repo EshelEyni/Roza",
-    "deploy:all": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/publish-and-deploy.ps1",
-    "deploy:local": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1",
-    "deploy:local:restart": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1 -RedeployOnly",
-    "deploy:local:aws": "npm run docker:publish && npm run deploy:local:restart",
-    "gi": "concurrently --names backend,frontend \"npm install --prefix backend\" \"npm install --prefix frontend\""
+    "desktop:build-open": "node desktop/scripts/build-and-open.cjs",
+    "desktop:build-install": "node desktop/scripts/build-and-open.cjs --install",
+    "build-publish": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/publish-image.ps1",
+    "deploy:github": "gh workflow run deploy-roza.yml --repo EshelEyni/Roza --ref main",
+    "build-deploy:github": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/publish-and-deploy.ps1",
+    "build-deploy:ssh:with-desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1",
+    "deploy:ssh": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1 -RedeployOnly",
+    "build-deploy:ssh": "npm run build-publish && npm run deploy:ssh",
+    "install-nested-dep": "concurrently --names backend,frontend \"npm install --prefix backend\" \"npm install --prefix frontend\""
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

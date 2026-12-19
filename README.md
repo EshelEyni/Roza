@@ -218,14 +218,15 @@ Run each command in the directory shown.
 | Root | `npm run dev:backend` | Start only the backend dev server (nodemon + ts-node). |
 | Root | `npm run dev:frontend` | Start only the frontend dev server. |
 | Root | `npm run desktop:dev` | Open the desktop app from source against the local backend. Starts the backend if it isn't running. |
-| Root | `npm run desktop:build` | Build the desktop app for this computer and open the new build. |
-| Root | `npm run docker:publish` | Build the Docker image and push it to Docker Hub as `esheleyni/roza:latest`. Does not deploy. |
-| Root | `npm run deploy:roza` | **Production.** Start the GitHub deploy workflow: AWS pulls the latest image and restarts Roza. |
-| Root | `npm run deploy:watch` | Follow the latest GitHub Actions run in the terminal. |
-| Root | `npm run deploy:all` | **Production.** `docker:publish`, then the GitHub deploy workflow. Waits for it and shows a Windows alert. |
-| Root | `npm run deploy:local` | **Production.** `desktop:build`, `docker:publish`, then redeploy AWS over SSH from this computer. |
-| Root | `npm run deploy:local:restart` | **Production.** Only the last step of `deploy:local`: AWS pulls the latest image and restarts Roza over SSH. |
-| Root | `npm run gi` | Install npm packages in `backend` and `frontend`. |
+| Root | `npm run desktop:build-open` | Build the desktop app for this computer and open the new build. |
+| Root | `npm run desktop:build-install` | Build the desktop app and install it, replacing the installed copy. |
+| Root | `npm run build-publish` | Build the Docker image and push it to Docker Hub as `esheleyni/roza:latest`. Does not deploy. |
+| Root | `npm run deploy:github` | **Production.** Start the GitHub deploy workflow: AWS pulls the latest image and restarts Roza. |
+| Root | `npm run build-deploy:github` | **Production.** `build-publish`, then the GitHub deploy workflow. Waits for it and shows a Windows alert. |
+| Root | `npm run build-deploy:ssh:with-desktop` | **Production.** `desktop:build-install`, `build-publish`, then redeploy AWS over SSH from this computer. |
+| Root | `npm run build-deploy:ssh` | **Production.** `build-publish`, then redeploy AWS over SSH from this computer. |
+| Root | `npm run deploy:ssh` | **Production.** Only the last step of `build-deploy:ssh:with-desktop`: AWS pulls the latest image and restarts Roza over SSH. |
+| Root | `npm run install-nested-dep` | Install npm packages in `backend` and `frontend`. |
 | Frontend | `npm run build` | Type-check and build to `frontend/dist/`. |
 | Frontend | `npm run lint` | Run ESLint. |
 | Frontend | `npm run preview` | Preview a built frontend; this does not start the backend. |
