@@ -2045,7 +2045,9 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws-draft-mode .ws-sidebar { display: none; }
 .ws-draft-mode .ws-writing { display: flex; flex-direction: column; overflow: hidden; }
 .ws-draft-mode .ws-draft-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }
-.ws-draft-mode .ws-main-pane, .ws-draft-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; background: var(--ws-paper); margin: 0; padding: 24px clamp(20px, 3vw, 48px) 40px; max-width: none; }
+.ws-draft-mode .ws-main-pane, .ws-draft-pane { min-width: 0; overflow: auto; overscroll-behavior: contain; background: var(--ws-paper); margin: 0; padding: 0 clamp(20px, 3vw, 48px) 40px; max-width: none; }
+/* Top space sits inside the first block: padding on the scrolling pane would push the sticky toolbar down and show text above it. */
+.ws-main-label, .ws-draft-header { padding-top: 24px; }
 .ws-draft-mode .ws-main-pane { border-inline-end: 1px solid var(--ws-line); }
 .ws-main-label { margin: 0 0 24px; font-size: 13px; font-weight: normal; color: var(--ws-muted); }
 .ws-draft-timestamp { color: var(--ws-muted); font-size: 12px; white-space: nowrap; }
@@ -2474,11 +2476,6 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   border-top: 1px solid var(--ws-line);
   opacity: 0.5;
   margin: 6px 0;
-}
-
-.ws-writing > .ws-draft-mobile-switch + .ws-draft-layout,
-.ws-writing > .ws-draft-layout {
-  padding-top: 16px;
 }
 
 @media (max-width: 1180px) {
