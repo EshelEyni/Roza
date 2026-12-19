@@ -211,7 +211,8 @@ body.roza-focus .app-workspace-chrome { display: none !important; }
 .ws-storymap-focus .sm-panel { max-height: none; }
 
 /* The pop-out window shows only the details panel, filling the window. */
-.sm-popout { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+/* Zoom also scales dvh, so the height is divided by it. */
+.sm-popout { height: calc(100dvh / var(--panel-zoom, 1)); display: flex; flex-direction: column; overflow: hidden; }
 .sm-popout .sm-panel { flex: 1; max-width: none; max-height: none; min-height: 0; border: 0; border-radius: 0; padding: 20px 22px; }
 .sm-popout-waiting { margin: auto; padding: 24px; text-align: center; color: var(--ws-muted); }
 

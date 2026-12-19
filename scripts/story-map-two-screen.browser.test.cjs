@@ -139,7 +139,7 @@ test("story map works on two screens: direct saves, focus mode and a pop-out pan
 
     // A summary written in the pop-out reaches the main grid and saves once.
     await popupPanel.getByRole("button", { name: "Add summary", exact: true }).click();
-    const summary = popupPanel.locator(".sm-summary-editor [contenteditable]");
+    const summary = popupPanel.locator(".sm-summary-editor [data-slate-editor]");
     await summary.click();
     await popup.keyboard.type("Mara finds the letter.", { delay: 20 });
     await page.locator(".sm-chapter-summary", { hasText: "Mara finds the letter." }).waitFor();

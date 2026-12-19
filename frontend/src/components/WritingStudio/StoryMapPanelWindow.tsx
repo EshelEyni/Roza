@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { StudioLanguage, studioTranslator } from "./studioLanguage";
+import { usePanelZoom } from "./panelZoom";
 import { usePopoutPanel } from "./popoutWindow";
 import {
   storyMapBoundsKey,
   storyMapChannelName,
+  storyMapZoomKey,
   type StoryMapAction,
   type StoryMapPanelState,
 } from "./storyMapChannel";
@@ -30,6 +32,8 @@ export default function StoryMapPanelWindow() {
     boundsKey: storyMapBoundsKey,
   });
 
+  const zoom = usePanelZoom(storyMapZoomKey);
+
   const language = state?.language ?? preferredLanguage();
   const t = studioTranslator(language);
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function StoryMapPanelWindow() {
         lang={language}
         dir={language === "he" ? "rtl" : "ltr"}
         className={`ws ws-studio sm-popout${state?.dark ? " ws-dark" : ""}`}
+        style={{ zoom, "--panel-zoom": zoom } as CSSProperties}
       >
         {state ? (
           <StoryMapPanel

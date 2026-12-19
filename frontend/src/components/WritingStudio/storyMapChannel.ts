@@ -9,6 +9,7 @@ export const storyMapPanelPath = "/story-map-panel/";
 export const storyMapChannelName = (bookId: string) => `roza-storymap:${bookId}`;
 // Where the pop-out window was last.
 export const storyMapBoundsKey = "roza:studio:storymap-panel-bounds";
+export const storyMapZoomKey = "roza:studio:storymap-panel-zoom";
 export function storyMapPanelUrl(bookId: string, owner: string) {
   return `${storyMapPanelPath}${encodeURIComponent(bookId)}?owner=${encodeURIComponent(owner)}`;
 }
