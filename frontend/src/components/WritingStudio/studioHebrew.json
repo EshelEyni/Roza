@@ -1,6 +1,4 @@
 {
-  "Library": "ספרייה",
-  "Back to library": "חזרה לספרייה",
   "Book title": "שם הספר",
   "Book language": "שפת הספר",
   "Page view": "תצוגת עמוד",
@@ -398,6 +396,7 @@
   "Promote to Main": "העברה לגרסה הראשית",
   "Delete backup": "מחיקת גיבוי",
   "Delete draft": "מחיקת טיוטה",
+  "Download (.txt)": "הורדה (‎.txt)",
   "Draft manuscript": "כתב היד של הטיוטה",
   "Paused while choosing a narrator": "הקריינות מושהית בזמן בחירת קול",
   "Pause narration": "השהיית הקריינות",

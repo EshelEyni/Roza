@@ -220,7 +220,7 @@ test(
       await page.goto(base + "books");
       await page.getByRole('link',{name:'Write The Shape of Quiet',exact:true}).click();
       const editorWidth=await page.locator('.ws-writing .ws-page').evaluate(el=>el.getBoundingClientRect().width);
-      await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+      await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
       const planning=page.getByRole('region',{name:'Chapter Bible',exact:true});
       await planning.getByRole('heading',{name:'Chapter Bible',exact:true}).waitFor();
       assert.equal(await planning.locator('[role=status]').count(),0);
@@ -363,7 +363,7 @@ test(
       assert.equal(saved.taskBoard.lists[0].cards[0].id,'other-task');
       assert.equal(saved.chapters[0].taskBoard.lists[1].cards[0].chapterId,initial.chapters[0].id);
       await page.reload();
-      await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+      await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
       await planning.locator('.cp-element-open').filter({hasText:'Mara'}).click();
       await page.getByRole('dialog',{name:'Mara details',exact:true}).getByText('Returns home and finds the letter.',{exact:true}).waitFor();
       assert.match(await page.getByRole('dialog',{name:'Mara details',exact:true}).innerText(),/returning daughter/);
@@ -371,7 +371,7 @@ test(
       assert.match(await page.getByRole('combobox',{name:'Manuscript category',includeHidden:true}).innerText(),/Characters/);
       await chooseWorkspace(page,'Chapters');
       await page.locator('.ws-chapters').getByRole('button',{name:/An unopened letter/}).click();
-      await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+      await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
       await planning.getByRole('button',{name:'Link existing character',exact:true}).click();
       await page.getByRole('dialog',{name:'Link existing characters',exact:true}).getByRole('checkbox',{name:'Mara',exact:true}).check();
       await page.getByRole('dialog',{name:'Link existing characters',exact:true}).getByRole('button',{name:'Done',exact:true}).click();
@@ -382,7 +382,7 @@ test(
       assert.match(await map.locator('.sm-panel').innerText(),/Character · read the thread[\s\S]*An unopened letter/);
       await page.setViewportSize({width:768,height:1024});await page.screenshot({path:path.join(screenshots,'planning-tablet.png')});
       await page.setViewportSize({width:390,height:844});await chooseWorkspace(page,'Chapters');
-      await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+      await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
       await page.screenshot({path:path.join(screenshots,'planning-mobile.png')});
       await planning.locator('.cp-element-open').filter({hasText:'Mara'}).click();
       await page.screenshot({path:path.join(screenshots,'character-details-mobile.png')});

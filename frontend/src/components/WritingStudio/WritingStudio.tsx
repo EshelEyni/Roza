@@ -1,5 +1,5 @@
 import { StudioLanguage, studioTranslator, useStudioTranslation } from "./studioLanguage";
-import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3, FiExternalLink, FiSidebar } from "react-icons/fi";
+import { FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3, FiExternalLink, FiSidebar } from "react-icons/fi";
 import { DraftPane } from "./DraftPane";
 import { createChapterDraft, changeChapterDraft, deleteDraftConfirmation, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft, promoteDraftConfirmation } from "./chapterDrafts";
 import type { DraftWindowAction } from "./draftWindowChannel";
@@ -154,12 +154,16 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlParams = useRef(searchParams);
   urlParams.current = searchParams;
-  function updateStudioUrl(changes: Record<string, string | undefined>, replace = false) {
+  function studioParams(changes: Record<string, string | undefined>) {
     const next = new URLSearchParams(urlParams.current);
     for (const [key, value] of Object.entries(changes)) {
       if (value === undefined) next.delete(key);
       else next.set(key, value);
     }
+    return next;
+  }
+  function updateStudioUrl(changes: Record<string, string | undefined>, replace = false) {
+    const next = studioParams(changes);
     if (next.toString() === urlParams.current.toString()) return;
     urlParams.current = next;
     setSearchParams(next, { replace, preventScrollReset: true });
@@ -501,6 +505,11 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       ? `${t("CHAPTER")} ${String(items.indexOf(item) + 1).padStart(2, "0")} · ${words(text).toLocaleString()} ${t("WORDS")} · ${chapterLineCount.toLocaleString()} ${t("LINES")}`
       : t(category.toUpperCase())
     : t("WRITING STUDIO");
+  const viewParams = (next: typeof view) => ({
+    tab: next, studioItem: selected, draft: draftId || undefined,
+    audiobook: undefined,
+    ...(next === "bible" && draftId ? { line: undefined, word: undefined } : {}),
+  });
   function showView(next: typeof view) {
     if (next === view) return;
     if (next === "bible") setBibleTab("summary");
@@ -508,11 +517,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       setDrawer(false);
       if (activeDraft) setMobilePane("draft");
     }
-    updateStudioUrl({
-      tab: next, studioItem: selected, draft: draftId || undefined,
-      audiobook: undefined,
-      ...(next === "bible" && draftId ? { line: undefined, word: undefined } : {}),
-    });
+    updateStudioUrl(viewParams(next));
   }
 
   useEffect(() => store.subscribe(render), [store]);
@@ -674,7 +679,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     await store.flush();
     return !store.dirty && store.state !== "error";
   }
-  async function leave(destination = "/books") {
+  async function leave(destination: string) {
     await store.flush();
     if (
       store.dirty &&
@@ -744,13 +749,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           />
         )}
       <header className="ws-header">
-        <button
-          className="ws-back"
-          onClick={() => void leave()}
-          aria-label={t("Back to library")}
-        >
-          <FiArrowLeft className="ws-directional-icon" aria-hidden="true" /> <span>{t("Library")}</span>
-        </button>
         <div className="ws-book-heading">
           <span className="ws-eyebrow">{pageContext}</span>
           <input
@@ -792,15 +790,20 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
             onSave={() => void store.flush()}
           />
           {pageControls && isChapter && (
-            <button
-              type="button"
+            <Link
               className="ws-bible-button"
-              aria-pressed={chapterBible}
+              to={{ search: studioParams(viewParams("bible")).toString() }}
+              aria-current={chapterBible ? "page" : undefined}
               aria-controls={chapterBible ? "ws-chapter-bible" : undefined}
               aria-label={t("Chapter Bible")}
-              onClick={() => showView("bible")}
+              onClick={event => {
+                // The browser handles clicks that open a new tab or window.
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                showView("bible");
+              }}
             >
-              <FiBook aria-hidden="true" />{t("Bible")}</button>
+              <FiBook aria-hidden="true" />{t("Bible")}</Link>
           )}
           {chapter && (
             <ItemMenu>

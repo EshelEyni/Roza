@@ -243,7 +243,7 @@ test("writing studio: Read Mode navigation, header and line notes", { timeout: 1
     }
 
     const header = page.locator(".ws-header");
-    const bibleButton = header.getByRole("button", { name: "Chapter Bible", exact: true });
+    const bibleButton = header.getByRole("link", { name: "Chapter Bible", exact: true });
     assert.deepEqual(await header.getByRole("group", { name: "Page view" }).getByRole("button").allTextContents(), ["Write", "Read"]);
     assert.equal(await header.getByText("Annotations", { exact: true }).count(), 0);
     assert.equal(await bibleButton.evaluate(node => node.nextElementSibling?.querySelector("summary")?.title), "Chapter versions");

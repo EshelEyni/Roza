@@ -578,11 +578,6 @@
   flex-shrink: 0;
 }
 
-.ws-back {
-  border-inline-end: 1px solid var(--ws-line) !important;
-  border-radius: 0 !important;
-}
-
 .ws-book-heading {
   display: flex;
   flex-direction: column;
@@ -1271,17 +1266,9 @@ dialog.ws-options-dialog .ws-options p {
     font-size: 8px;
   }
 
-  .ws-back span {
-    display: none;
-  }
-
   .ws-header button {
     min-height: 36px;
     padding: 6px 10px;
-  }
-
-  .ws-header .ws-back {
-    margin-inline-end: 4px;
   }
 
   .ws-layout {
@@ -2212,6 +2199,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-draft-primary:hover:not(:disabled) { border-color: var(--ws-accent-hover, var(--ws-accent)); background: var(--ws-accent-hover, var(--ws-accent)); }
 
 .ws .ws-draft-header .ws-item-menu > div.ws-draft-menu {
+  z-index: 6; /* Above the sticky toolbar. */
   top: calc(100% + 6px);
   width: 210px;
   padding: 4px;
@@ -2306,19 +2294,10 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws-header {
   min-height: 64px;
   gap: 12px;
-  padding: 8px 20px 8px 12px;
+  padding: 8px 20px 8px 28px;
   position: relative;
   z-index: 6;
 }
-
-.ws-header .ws-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding-inline: 14px;
-}
-
-.ws-back svg { width: 16px; height: 16px; }
 
 .ws-header .ws-book-heading {
   flex: 1 1 0;
@@ -2412,9 +2391,13 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-bible-button {
   font-size: 13px;
   padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: background 0.15s;
 }
 
-.ws .ws-bible-button[aria-pressed="true"] {
+.ws .ws-bible-button:hover,
+.ws .ws-bible-button[aria-current] {
   background: var(--ws-soft);
 }
 
@@ -2505,7 +2488,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 @media (max-width: 1000px) {
   .ws-header {
     flex-wrap: wrap;
-    padding: 8px 16px 8px 8px;
+    padding: 8px 16px;
   }
 
   .ws-header-views {
@@ -2594,23 +2577,9 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 
   .ws-header-end { display: contents; }
 
-  .ws-header .ws-back {
-    grid-area: 1 / 1;
-    justify-self: start;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    padding: 0;
-    margin: 0;
-    border-inline-end: 0 !important;
-    border-radius: 8px !important;
-  }
-
-  .ws-header .ws-back svg { width: 21px; height: 21px; }
-
   .ws-header .ws-book-heading {
     grid-area: 1 / 1 / 2 / 5;
-    margin-inline: 40px 28px;
+    margin-inline: 4px 28px;
   }
 
   .ws-header .ws-book-heading .ws-eyebrow { font-size: 9px; }
@@ -3226,6 +3195,8 @@ dialog.ws-publish-dialog p.ws-publish-status {
 }
 .ws-focus-hint kbd { font: inherit; font-weight: 600; unicode-bidi: isolate; }
 
+/* Sticks 1px above the pane edge, which clips the top rule only while stuck: the studio header already draws a line there. */
+.ws-draft-pane > .ws-toolbar { top: -1px; }
 /* Sticky formatting toolbar: edge to edge across the page, no top rule. */
 .ws-page > .ws-toolbar {
   border-top: 0;

@@ -238,7 +238,7 @@ test(
 
       const save=async()=>{ await page.getByRole('button',{name:/All changes saved|Unsaved changes|Saving…/}).first().click(); await page.getByRole('button',{name:'All changes saved',exact:true}).waitFor(); };
       async function board(title) {
-        await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+        await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
         await page.getByRole('region',{name:'Chapter Bible',exact:true}).getByRole('button',{name:'Tasks',exact:true}).click();
         const b=page.getByRole('region',{name:'Chapter task board'});
         await b.getByLabel('List title',{exact:true}).first().fill(title);
@@ -246,9 +246,9 @@ test(
         await b.locator('.tb-list').first().getByRole('button',{name:'＋ Add Card',exact:true}).click();
         await b.getByLabel('New task in '+title,{exact:true}).fill(title+' task');
         await b.getByLabel('New task in '+title,{exact:true}).press('Enter');
-        await save(); await page.getByRole('button',{name:'Chapter Bible',exact:true}).click();
+        await save(); await page.getByRole('link',{name:'Chapter Bible',exact:true}).click();
       }
-      const bibleButton = page.getByRole("button", { name: "Chapter Bible", exact: true });
+      const bibleButton = page.getByRole("link", { name: "Chapter Bible", exact: true });
       const bible = page.getByRole("region", { name: "Chapter Bible", exact: true });
       const writeButton = page.getByRole("button", { name: "Write", exact: true });
       const chapters = page.locator(".ws-chapters");
@@ -260,7 +260,7 @@ test(
         await tab.click();
         for (const chapter of [secondChapter, firstChapter]) {
           await chapter.click();
-          assert.equal(await bibleButton.getAttribute("aria-pressed"), "true");
+          assert.equal(await bibleButton.getAttribute("aria-current"), "page");
           assert.equal(await tab.getAttribute("aria-pressed"), "true");
           assert.equal(
             await bible.locator(".cp-chapter-context bdi").innerText(),
