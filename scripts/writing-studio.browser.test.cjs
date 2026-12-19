@@ -270,7 +270,7 @@ test(
       await page.waitForFunction(key => localStorage.getItem(key) === null, legacyGoalKey);
       assert.equal(saved.wordGoal, 73_600);
       if (process.env.STUDIO_LIBRARY_ONLY === "1") {
-        await page.getByRole("button", { name: "Back to library", exact: true }).click();
+        await page.getByRole("link", { name: "Writing Studio", exact: true }).click();
         await page.getByRole("link", { name: "Write The Shape of Quiet", exact: true }).waitFor();
         // Archiving moved from the library card into the Studio menu.
         assert.equal(await page.getByRole("button", { name: /^Archive / }).count(), 0);
@@ -445,7 +445,7 @@ test(
       fail = true;
       await editor.fill("Recover after interruption");
       await page.getByRole("button", { name: "Save failed · retry" }).waitFor();
-      await page.getByRole('button',{name:'Back to library',exact:true}).click();
+      await page.getByRole("link", { name: "Writing Studio", exact: true }).click();
       const leaveDialog = page.getByRole('dialog',{name:'Leave with unsaved edits?'});
       await leaveDialog.getByRole('button',{name:'Keep writing',exact:true}).click();
       assert.equal(await editor.innerText(),'Recover after interruption');
@@ -725,7 +725,7 @@ test(
         path: path.join(screenshots, "studio-mobile.png"),
       });
       await page
-        .getByRole("button", { name: "Back to library", exact: true })
+        .getByRole("link", { name: "Writing Studio", exact: true })
         .click();
       await page
         .getByRole("button", { name: "＋ New manuscript", exact: true })
@@ -827,7 +827,7 @@ test(
       assert.equal(await page.evaluate(key => localStorage.getItem(key), oldDraftKey), null);
       assert.equal(await editor.innerText(), "The latest save wins again");
       await page
-        .getByRole("button", { name: "Back to library", exact: true })
+        .getByRole("link", { name: "Writing Studio", exact: true })
         .click();
       await page
         .getByRole("button", { name: "Archive A new beginning", exact: true })

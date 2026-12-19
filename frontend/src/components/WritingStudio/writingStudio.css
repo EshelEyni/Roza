@@ -578,11 +578,6 @@
   flex-shrink: 0;
 }
 
-.ws-back {
-  border-inline-end: 1px solid var(--ws-line) !important;
-  border-radius: 0 !important;
-}
-
 .ws-book-heading {
   display: flex;
   flex-direction: column;
@@ -1271,17 +1266,9 @@ dialog.ws-options-dialog .ws-options p {
     font-size: 8px;
   }
 
-  .ws-back span {
-    display: none;
-  }
-
   .ws-header button {
     min-height: 36px;
     padding: 6px 10px;
-  }
-
-  .ws-header .ws-back {
-    margin-inline-end: 4px;
   }
 
   .ws-layout {
@@ -2288,19 +2275,10 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws-header {
   min-height: 64px;
   gap: 12px;
-  padding: 8px 20px 8px 12px;
+  padding: 8px 20px 8px 28px;
   position: relative;
   z-index: 6;
 }
-
-.ws-header .ws-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding-inline: 14px;
-}
-
-.ws-back svg { width: 16px; height: 16px; }
 
 .ws-header .ws-book-heading {
   flex: 1 1 0;
@@ -2487,7 +2465,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 @media (max-width: 1000px) {
   .ws-header {
     flex-wrap: wrap;
-    padding: 8px 16px 8px 8px;
+    padding: 8px 16px;
   }
 
   .ws-header-views {
@@ -2576,23 +2554,9 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 
   .ws-header-end { display: contents; }
 
-  .ws-header .ws-back {
-    grid-area: 1 / 1;
-    justify-self: start;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    padding: 0;
-    margin: 0;
-    border-inline-end: 0 !important;
-    border-radius: 8px !important;
-  }
-
-  .ws-header .ws-back svg { width: 21px; height: 21px; }
-
   .ws-header .ws-book-heading {
     grid-area: 1 / 1 / 2 / 5;
-    margin-inline: 40px 28px;
+    margin-inline: 4px 28px;
   }
 
   .ws-header .ws-book-heading .ws-eyebrow { font-size: 9px; }

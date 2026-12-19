@@ -1,5 +1,5 @@
 import { StudioLanguage, studioTranslator, useStudioTranslation } from "./studioLanguage";
-import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3 } from "react-icons/fi";
+import { FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3 } from "react-icons/fi";
 import { DraftPane } from "./DraftPane";
 import { createChapterDraft, changeChapterDraft, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft } from "./chapterDrafts";
 import { Chapter, ChapterAnnotation } from "../../../../shared/types/books";
@@ -607,7 +607,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     await store.flush();
     return !store.dirty && store.state !== "error";
   }
-  async function leave(destination = "/books") {
+  async function leave(destination: string) {
     await store.flush();
     if (
       store.dirty &&
@@ -677,13 +677,6 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
           />
         )}
       <header className="ws-header">
-        <button
-          className="ws-back"
-          onClick={() => void leave()}
-          aria-label={t("Back to library")}
-        >
-          <FiArrowLeft className="ws-directional-icon" aria-hidden="true" /> <span>{t("Library")}</span>
-        </button>
         <div className="ws-book-heading">
           <span className="ws-eyebrow">{pageContext}</span>
           <input
