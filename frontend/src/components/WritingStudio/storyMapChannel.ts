@@ -1,5 +1,6 @@
 import type { StoryKind } from "../../../../shared/types/books";
 import type { StoryMapData, StoryMapEdit, StoryMapSelection } from "./storyMapData";
+import type { ArrowKey } from "./storyMapKeys";
 
 // The Story Map can move its details panel ("Book at a Glance") to a second window.
 // popoutWindow.ts joins the two windows; this file says what they send each other.
@@ -29,6 +30,7 @@ export type StoryMapPanelState = {
 export type StoryMapAction =
   | { type: "edit"; edit: StoryMapEdit }
   | { type: "select"; chapterId: string; kind?: StoryKind; entityId?: string }
+  | { type: "move"; key: ArrowKey }
   | { type: "focusLane"; key: string }
   | { type: "closePanel" }
   | { type: "flush" }

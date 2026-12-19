@@ -8,7 +8,7 @@ import {
 } from "./storyMapChannel";
 
 const actionTypes = new Set<StoryMapAction["type"]>([
-  "edit", "select", "focusLane", "closePanel", "flush", "openChapter", "openEntity",
+  "edit", "select", "move", "focusLane", "closePanel", "flush", "openChapter", "openEntity",
 ]);
 
 /** The main window's side of the pop-out details panel. Leaving the Story Map closes it. */

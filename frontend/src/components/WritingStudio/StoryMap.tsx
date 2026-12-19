@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FiGrid, FiLayout, FiMaximize2, FiMinimize2, FiPlus, FiSidebar } from "react-icons/fi";
 import type { Book, Chapter, StoryKind } from "../../../../shared/types/books";
 import { getDefaultBookDataItem } from "../../services/bookUtilService";
@@ -16,6 +16,7 @@ import {
   type Lane,
   type StoryMapSelection,
 } from "./storyMapData";
+import { moveOnStoryMap, rowKey, useArrowKeys, type ArrowKey } from "./storyMapKeys";
 import type { StoryMapGap } from "./storyMapModel";
 import { StoryMapPanel } from "./StoryMapPanel";
 import { useStoryMapPopout } from "./useStoryMapPopout";
@@ -109,6 +110,35 @@ export function StoryMap({
     setFocus(null);
     setSelection({ chapterId: chapter.id, editSummary: true });
   }
+  const language = book.language === "he" ? "he" : "en";
+  const grid = useRef<HTMLDivElement>(null);
+  const movedByKey = useRef(false);
+  function move(key: ArrowKey) {
+    const rows = laneOrder.filter(kind => shown[kind]).flatMap(kind => lanes[kind]);
+    const next = moveOnStoryMap({ selection, focus }, key, chapters.map(c => c.id), rows, language === "he");
+    movedByKey.current = true;
+    if (next.selection && next.selection !== selection) select(next.selection);
+    setFocus(next.focus);
+  }
+  useArrowKeys(move);
+  // After an arrow key, show the new place and move the keyboard focus there.
+  useLayoutEffect(() => {
+    if (!movedByKey.current || !grid.current) return;
+    movedByKey.current = false;
+    const row = selection?.entityId ? `${selection.kind}:${selection.entityId}` : focus;
+    const place = grid.current.querySelector<HTMLElement>(
+      `[data-place="${CSS.escape(`${selection?.chapterId ?? ""}|${row ?? ""}`)}"]`,
+    );
+    if (!place) return;
+    // The chapter titles and the row names stay in view and cover the edges of the grid.
+    const corner = grid.current.querySelector<HTMLElement>(".sm-corner");
+    grid.current.style.scrollPadding = "8px";
+    grid.current.style.scrollPaddingBlockStart = `${(corner?.offsetHeight ?? 0) + 8}px`;
+    grid.current.style.scrollPaddingInlineStart = `${(corner?.offsetWidth ?? 0) + 8}px`;
+    place.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (grid.current.contains(document.activeElement)) place.focus({ preventScroll: true });
+  }, [selection, focus]);
+
   // The panel, here or in the pop-out window, asks for every change through this.
   function dispatch(action: StoryMapAction) {
     switch (action.type) {
@@ -117,6 +147,9 @@ export function StoryMap({
         break;
       case "select":
         select({ chapterId: action.chapterId, kind: action.kind, entityId: action.entityId });
+        break;
+      case "move":
+        move(action.key);
         break;
       case "focusLane":
         toggleLane(action.key);
@@ -137,7 +170,6 @@ export function StoryMap({
     }
   }
 
-  const language = book.language === "he" ? "he" : "en";
   const panelState = useMemo<StoryMapPanelState>(
     () => ({ data, selection, focus, language, dark, bookName: book.name }),
     [data, selection, focus, language, dark, book.name],
@@ -215,7 +247,7 @@ export function StoryMap({
         </p>
       ) : (
         <div className="sm-body">
-          <div className="sm-scroll" tabIndex={0} aria-label={t("Story grid")} role="region">
+          <div className="sm-scroll" ref={grid} tabIndex={0} aria-label={t("Story grid")} role="region">
             <table className="sm-grid">
               <caption className="ws-sr-only">
                 {t("Rows are plotlines, themes and characters. Columns are chapters.")}
@@ -235,6 +267,7 @@ export function StoryMap({
                     >
                       <button
                         className="sm-chapter"
+                        data-place={`${chapter.id}|`}
                         aria-label={t("Chapter {0}: {1}", index + 1, chapter.name || t("Untitled chapter"))}
                         aria-pressed={index === selectedIndex && !selection?.kind}
                         onClick={() => selectChapter(index)}
@@ -284,7 +317,7 @@ export function StoryMap({
                       </tr>
                     )}
                     {lanes[kind].map(lane => {
-                      const key = `${lane.kind}:${lane.id}`;
+                      const key = rowKey(lane);
                       const dim = !!focus && focus !== key;
                       return (
                         <tr
@@ -295,6 +328,7 @@ export function StoryMap({
                           <th scope="row">
                             <button
                               className="sm-lane-label"
+                              data-place={`|${key}`}
                               aria-pressed={focus === key}
                               onClick={() => toggleLane(key)}
                             >
@@ -330,6 +364,7 @@ export function StoryMap({
                                 className={index === selectedIndex ? "is-selected" : undefined}
                               >
                                 <button
+                                  data-place={`${chapter.id}|${key}`}
                                   className={`sm-cell${link ? " has-beat" : ""}${inGap ? " in-gap" : ""}${active ? " is-active" : ""}`}
                                   aria-label={
                                     link

@@ -319,6 +319,7 @@ export function StoryMapPanel({
             <li>{t("Each row is a plotline, theme or character. A card is its beat in that chapter.")}</li>
             <li>{t("Click a row name to read the whole thread.")}</li>
             <li>{t("Click a cell to write or add a beat.")}</li>
+            <li>{t("Arrow keys move on the map: left and right between chapters, up and down between rows.")}</li>
             <li>{t("Switch to Compact to see the whole book at once.")}</li>
           </ul>
         </>

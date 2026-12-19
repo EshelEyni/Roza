@@ -669,6 +669,7 @@
   "{0} chapters · {1} words · {2} plotlines · {3} themes · {4} characters": "{0} פרקים · {1} מילים · {2} עלילות · {3} נושאים · {4} דמויות",
   "Your story starts here. Create a chapter to begin mapping your story.": "הסיפור שלך מתחיל כאן. צרו פרק כדי להתחיל למפות את הסיפור.",
   "Rows are plotlines, themes and characters. Columns are chapters.": "השורות הן עלילות, נושאים ודמויות. העמודות הן פרקים.",
+  "Arrow keys move on the map: left and right between chapters, up and down between rows.": "מקשי החיצים מזיזים במפה: ימינה ושמאלה בין פרקים, למעלה ולמטה בין שורות.",
   "Click a row to read its thread.": "לחצו על שורה כדי לקרוא את החוט שלה.",
   "Chapter {0}: {1}": "פרק {0}: {1}",
   "Ch {0}": "פרק {0}",

@@ -10,6 +10,7 @@ import {
   type StoryMapAction,
   type StoryMapPanelState,
 } from "./storyMapChannel";
+import { useArrowKeys } from "./storyMapKeys";
 import { StoryMapPanel } from "./StoryMapPanel";
 import "./writingStudio.css";
 import "./storyMap.css";
@@ -33,6 +34,7 @@ export default function StoryMapPanelWindow() {
   });
 
   const zoom = usePanelZoom(storyMapZoomKey);
+  useArrowKeys(key => send({ type: "move", key }));
 
   const language = state?.language ?? preferredLanguage();
   const t = studioTranslator(language);
