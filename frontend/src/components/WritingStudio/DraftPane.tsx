@@ -1,10 +1,10 @@
 import { useStudioTranslation } from "./studioLanguage";
 import { useMemo, useRef, useState } from "react";
-import { FiArrowUp, FiChevronDown, FiColumns, FiEdit2, FiMoreHorizontal, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowUp, FiChevronDown, FiColumns, FiDownload, FiEdit2, FiMoreHorizontal, FiTrash2, FiX } from "react-icons/fi";
 import { Chapter, ChapterDraft } from "../../../../shared/types/books";
 import type { ManuscriptReadingPosition } from "./useManuscriptReadingMarks";
 import { ManuscriptEditor } from "./ManuscriptEditor";
-import { plainText } from "./manuscript";
+import { downloadChapter, plainText } from "./manuscript";
 import { compareDraftText } from "./draftComparison";
 import { AiEditingContext } from "./AiEdit";
 import { draftDisplayName, draftTimestamp, isMainBackup } from "./chapterDrafts";
@@ -64,6 +64,11 @@ export function DraftPane({
   const backup = isMainBackup(draft);
   const promoted = draft.id === chapter.mainSourceDraftId;
   const drafts = chapter.drafts?.filter(item => !isMainBackup(item)) ?? [];
+  const downloadText = () => downloadChapter({
+    ...chapter,
+    name: [chapter.name.trim(), draftDisplayName(draft, t("Main backup"))].filter(Boolean).join(" - "),
+    text: draft.text,
+  }, "txt");
   return (
     <article
       hidden={!active}
@@ -152,6 +157,9 @@ export function DraftPane({
                   <button type="button" disabled={readOnly} onClick={() => titleRef.current?.select()}>
                     <FiEdit2 aria-hidden="true" />{" " + t("Rename")}</button>
                 )}
+                <button type="button" onClick={downloadText}>
+                  <FiDownload aria-hidden="true" /> {t("Download (.txt)")}
+                </button>
                 <button type="button" className="ws-draft-danger" disabled={readOnly} onClick={onDelete}>
                   <FiTrash2 aria-hidden="true" /> {backup ? t("Delete backup") : t("Delete draft")}
                 </button>

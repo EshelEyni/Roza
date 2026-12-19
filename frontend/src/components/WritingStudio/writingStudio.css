@@ -2199,6 +2199,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-draft-primary:hover:not(:disabled) { border-color: var(--ws-accent-hover, var(--ws-accent)); background: var(--ws-accent-hover, var(--ws-accent)); }
 
 .ws .ws-draft-header .ws-item-menu > div.ws-draft-menu {
+  z-index: 6; /* Above the sticky toolbar. */
   top: calc(100% + 6px);
   width: 210px;
   padding: 4px;
