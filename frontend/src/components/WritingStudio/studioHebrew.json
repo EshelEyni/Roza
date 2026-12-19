@@ -736,5 +736,13 @@
   "The new window did not open. Allow pop-up windows for Roza, then try again.": "החלון החדש לא נפתח. יש לאפשר חלונות קופצים עבור Roza ולנסות שוב.",
   "Book at a glance": "הספר במבט אחד",
   "Waiting for the Story Map in the main window…": "ממתינים למפת הסיפור בחלון הראשי…",
-  "This window cannot connect to the Story Map.": "החלון הזה לא יכול להתחבר למפת הסיפור."
+  "This window cannot connect to the Story Map.": "החלון הזה לא יכול להתחבר למפת הסיפור.",
+  "In window": "בחלון נפרד",
+  "Open {0} in new window": "פתיחת {0} בחלון חדש",
+  "{0} is open in its own window.": "{0} פתוחה בחלון נפרד.",
+  "Show window": "הצגת החלון",
+  "Bring draft back": "החזרת הטיוטה לחלון",
+  "Waiting for the draft from the Writing Studio window…": "ממתינים לטיוטה מחלון הסטודיו…",
+  "This window cannot connect to the Writing Studio.": "החלון הזה לא יכול להתחבר לסטודיו.",
+  "The Writing Studio window is not answering, so new edits here are not saved. Copy your latest text before you close this window.": "חלון הסטודיו לא מגיב, ולכן עריכות חדשות כאן לא נשמרות. כדאי להעתיק את הטקסט האחרון לפני סגירת החלון."
 }

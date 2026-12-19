@@ -3,7 +3,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createWindowOpenHandler, isStoryMapPanel, panelBounds } = require("../desktop/storyMapWindow.cjs");
+const { createWindowOpenHandler, isStudioPopout, panelBounds } = require("../desktop/storyMapWindow.cjs");
 
 const origin = "https://roza.esheleyni.com";
 const displays = [
@@ -31,6 +31,13 @@ test("the Story Map panel opens inside the app as a free window with the main wi
   assert.deepEqual([options.x, options.y, options.width, options.height], [2100, 40, 460, 820]);
 });
 
+test("a draft window opens inside the app too", () => {
+  const { open, external } = handler();
+  assert.equal(open({ url: `${origin}/draft-window/abc?owner=1`, features: "width=760,height=900" }).action, "allow");
+  assert.equal(open({ url: "https://example.com/draft-window/abc", features: "" }).action, "deny");
+  assert.equal(external.length, 1);
+});
+
 test("other links and look-alike origins still open in the external browser", () => {
   const { open, external } = handler();
   for (const url of [
@@ -41,7 +48,7 @@ test("other links and look-alike origins still open in the external browser", ()
   ])
     assert.deepEqual(open({ url, features: "" }), { action: "deny" });
   assert.equal(external.length, 4);
-  assert.equal(isStoryMapPanel("not a url", origin), false);
+  assert.equal(isStudioPopout("not a url", origin), false);
 });
 
 test("a position on a screen that is gone is dropped and the window is centered", () => {

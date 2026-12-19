@@ -2284,6 +2284,24 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   .ws-draft-button-label { display: none; }
 }
 
+/* ---------- A draft in its own window ---------- */
+.ws-version-row { display: flex; align-items: center; }
+.ws-version-row > button:first-child { flex: 1; min-width: 0; }
+.ws .ws-item-menu .ws-version-popout { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; color: var(--ws-muted); }
+.ws .ws-item-menu .ws-version-popout:hover { color: var(--ws-ink); }
+.ws-version-popout svg { width: 15px; height: 15px; }
+.ws-version-in-window { flex: none; padding-inline: 4px 8px; color: var(--ws-muted); font-size: 11px; }
+.ws-draft-window-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px clamp(16px, 3vw, 48px) 0; padding-block: 8px; padding-inline: 14px 8px; border: 1px solid var(--ws-line); border-radius: var(--roza-radius); background: var(--ws-raised); font-size: 13px; }
+.ws-draft-window-bar > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ws-draft-popout svg:dir(rtl), .ws-version-popout svg:dir(rtl), .ws-draft-window-bar svg:dir(rtl) { transform: scaleX(-1); }
+.ws-draft-window { height: 100dvh; background: var(--ws-paper); }
+.ws-draft-window .ws-draft-pane { flex: 1; min-height: 0; }
+.ws-draft-window-waiting { margin: auto; padding: 24px; text-align: center; color: var(--ws-muted); }
+/* Phones open a window as a tab and pause the studio behind it, so it could not save. */
+@media (max-width: 767px) {
+  .ws .ws-draft-popout, .ws .ws-item-menu .ws-version-popout { display: none; }
+}
+
 /* ---------- Studio header: identity · page view · version & menu ---------- */
 .ws-header {
   min-height: 64px;
@@ -2509,7 +2527,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   --ws-error-bg: #5a2e28;
 }
 
-.ws .ws-header .ws-save {
+.ws :is(.ws-header, .ws-draft-actions) .ws-save {
   height: 34px;
   min-width: 34px;
   min-height: 0;
@@ -2547,14 +2565,14 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   50% { opacity: 0.3; transform: scale(0.75); }
 }
 
-.ws .ws-header .ws-save-error,
-.ws .ws-header .ws-save-error:hover {
+.ws :is(.ws-header, .ws-draft-actions) .ws-save-error,
+.ws :is(.ws-header, .ws-draft-actions) .ws-save-error:hover {
   background: var(--ws-error-bg);
   color: var(--ws-error);
   font-weight: 700;
 }
 
-.ws .ws-header .ws-save-error:hover {
+.ws :is(.ws-header, .ws-draft-actions) .ws-save-error:hover {
   text-decoration: underline;
 }
 
@@ -2601,7 +2619,7 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
     font: 600 22px/1.2 Georgia, serif;
   }
 
-  .ws .ws-header .ws-save {
+  .ws :is(.ws-header, .ws-draft-actions) .ws-save {
     grid-area: 1 / 1 / 2 / 5;
     justify-self: end;
     align-self: center;

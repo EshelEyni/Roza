@@ -1,6 +1,6 @@
 import { useStudioTranslation } from "./studioLanguage";
-import { useMemo, useRef, useState } from "react";
-import { FiArrowUp, FiChevronDown, FiColumns, FiEdit2, FiMoreHorizontal, FiTrash2, FiX } from "react-icons/fi";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { FiArrowUp, FiChevronDown, FiColumns, FiEdit2, FiExternalLink, FiMoreHorizontal, FiSidebar, FiTrash2, FiX } from "react-icons/fi";
 import { Chapter, ChapterDraft } from "../../../../shared/types/books";
 import type { ManuscriptReadingPosition } from "./useManuscriptReadingMarks";
 import { ManuscriptEditor } from "./ManuscriptEditor";
@@ -17,7 +17,7 @@ export function DraftPane({
   matchingMain,
   active,
   readOnly,
-  reading,
+  reading = false,
   audiobookKey,
   audiobookHeader,
   audiobookState,
@@ -28,6 +28,9 @@ export function DraftPane({
   onDelete,
   onChange,
   aiEditing,
+  onPopOut,
+  onBringBack,
+  saveStatus,
 }: {
   active: boolean;
   chapter: Chapter;
@@ -35,19 +38,25 @@ export function DraftPane({
   draft: ChapterDraft;
   matchingMain: boolean;
   readOnly: boolean;
-  reading: boolean;
-  audiobookKey: string;
-  audiobookHeader: HTMLDivElement | null;
-  audiobookState: { open: boolean; onChange: (open: boolean) => void };
+  reading?: boolean;
+  audiobookKey?: string;
+  audiobookHeader?: HTMLDivElement | null;
+  audiobookState?: { open: boolean; onChange: (open: boolean) => void };
   readingPosition?: ManuscriptReadingPosition;
   onSelect: (id: string) => void;
-  onClose: () => void;
+  onClose?: () => void;
   onPromote: () => void;
   onDelete: () => void;
   onChange: (
     change: Partial<Pick<ChapterDraft, "name" | "summary" | "text" | "annotations">>,
   ) => void;
   aiEditing: AiEditingContext;
+  /** Only beside Main: moves the draft to its own window. */
+  onPopOut?: () => void;
+  /** Only in the draft's own window: returns it to the studio. */
+  onBringBack?: () => void;
+  /** Only in the draft's own window: the studio header shows it otherwise. */
+  saveStatus?: ReactNode;
 }) {
   const t = useStudioTranslation();
   const [name, setName] = useState(draft.name);
@@ -121,6 +130,7 @@ export function DraftPane({
             )}
           </div>
           <div className="ws-draft-actions">
+            {saveStatus}
             <button
               type="button"
               className="ws-draft-button"
@@ -133,6 +143,18 @@ export function DraftPane({
               <FiColumns aria-hidden="true" />
               <span className="ws-draft-button-label">{t("Compare")}</span>
             </button>
+            {onPopOut && !backup && (
+              <button
+                type="button"
+                className="ws-draft-button ws-draft-popout"
+                aria-label={t("Open in new window")}
+                title={t("Open in new window")}
+                onClick={onPopOut}
+              >
+                <FiExternalLink aria-hidden="true" />
+                <span className="ws-draft-button-label">{t("New window")}</span>
+              </button>
+            )}
             <button
               type="button"
               className="ws-draft-button ws-draft-primary"
@@ -157,9 +179,16 @@ export function DraftPane({
                 </button>
               </div>
             </ItemMenu>
-            <button type="button" className="ws-draft-icon" onClick={onClose} aria-label={t("Close draft")} title={t("Close draft")}>
-              <FiX aria-hidden="true" />
-            </button>
+            {onBringBack && (
+              <button type="button" className="ws-draft-icon" onClick={onBringBack} aria-label={t("Bring draft back")} title={t("Bring draft back")}>
+                <FiSidebar aria-hidden="true" />
+              </button>
+            )}
+            {onClose && (
+              <button type="button" className="ws-draft-icon" onClick={onClose} aria-label={t("Close draft")} title={t("Close draft")}>
+                <FiX aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         <div className="ws-draft-meta">

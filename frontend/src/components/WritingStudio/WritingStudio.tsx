@@ -1,7 +1,9 @@
 import { StudioLanguage, studioTranslator, useStudioTranslation } from "./studioLanguage";
-import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3 } from "react-icons/fi";
+import { FiArrowLeft, FiBook, FiBookOpen, FiChevronDown, FiChevronLeft, FiChevronRight, FiEdit3, FiExternalLink, FiSidebar } from "react-icons/fi";
 import { DraftPane } from "./DraftPane";
-import { createChapterDraft, changeChapterDraft, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft } from "./chapterDrafts";
+import { createChapterDraft, changeChapterDraft, deleteDraftConfirmation, draftDisplayName, draftTimestamp, isMainBackup, matchingMainDraft, promoteChapterDraft, promoteDraftConfirmation } from "./chapterDrafts";
+import type { DraftWindowAction } from "./draftWindowChannel";
+import { useDraftWindow, type DraftTarget } from "./useDraftWindow";
 import { Chapter, ChapterAnnotation } from "../../../../shared/types/books";
 import { ChapterPlanning, type ChapterBibleTab } from "./ChapterPlanning";
 import { ChapterFormatDialog } from "./ChapterFormatDialog";
@@ -342,7 +344,22 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
       .includes(search.toLocaleLowerCase()),
   );
   const chapter = !storyMap && !tasks && item?.type === "chapters" ? item : undefined;
-  const activeDraft = chapter?.drafts?.find(d => d.id === draftId);
+  const draftWindow = useDraftWindow({
+    store,
+    language,
+    dark,
+    fontSize: size,
+    onAction: onDraftWindowAction,
+    // Back beside Main, unless the author is working somewhere else by now.
+    onClosed: target => {
+      if (chapter?.id === target.chapterId) showBesideMain(target.draftId);
+    },
+  });
+  const windowDraftId = draftWindow.target?.draftId;
+  const { dismissBlocked } = draftWindow;
+  useEffect(() => dismissBlocked(), [dismissBlocked, section, selected, draftId]);
+  // A draft in its own window is not edited here too.
+  const activeDraft = draftId === windowDraftId ? undefined : chapter?.drafts?.find(d => d.id === draftId);
   const drafts = chapter?.drafts?.filter(draft => !isMainBackup(draft)) ?? [];
   const mainBackups = chapter?.drafts?.filter(isMainBackup).reverse() ?? [];
   const mainSourceDraft = chapter?.drafts?.find(draft => draft.id === chapter.mainSourceDraftId);
@@ -353,6 +370,10 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     ? isMainBackup(mainSourceDraft) ? t("Restored from backup") : t("Promoted from {0}", mainSourceDraft.name)
     : matchingDraft ? t("Matches {0}", matchingDraft.name) : undefined;
   function openDraft(id: string, nextView: typeof view = view) {
+    if (id === windowDraftId) draftWindow.focus();
+    else showBesideMain(id, nextView);
+  }
+  function showBesideMain(id: string, nextView: typeof view = view) {
     setVisitedDrafts(ids => ids.includes(id) ? ids : [...ids, id]);
     updateStudioUrl({ studioItem: selected, draft: id, tab: nextView,
       audiobook: undefined, line: undefined, word: undefined });
@@ -379,31 +400,76 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     const draft = { ...createChapterDraft(chapter, name), text, annotations, format: activeDraft?.format || chapter.format };
     editChapter(c => ({ ...c, drafts: [...(c.drafts || []), draft] })); openDraft(draft.id);
   }
+  function promote(id: string, chapterId: string) {
+    editChapter(c => c.drafts?.some(d => d.id === id) ? promoteChapterDraft(c, id) : c, chapterId);
+    setRestoreKey(n => n + 1);
+  }
+  function removeDraft(id: string, chapterId: string) {
+    editChapter(c => ({
+      ...c,
+      mainSourceDraftId: c.mainSourceDraftId === id ? undefined : c.mainSourceDraftId,
+      drafts: c.drafts?.filter(d => d.id !== id),
+    }), chapterId);
+  }
   async function promoteDraft() {
     if (!chapter || !activeDraft) return;
     const chapterId = chapter.id, id = activeDraft.id;
-    const restoring = isMainBackup(activeDraft);
-    const action = restoring ? t("Restore to Main") : t("Promote to Main");
-    const message = restoring
-      ? t("Restore this backup to Main? The current Main will be saved under Main backups.")
-      : t("Replace Main with “{0}”? The current Main will be saved under Main backups.", activeDraft.name);
-    if (await confirm({ title: `${action}?`, message, confirmLabel: action })) {
-      editChapter(c => c.drafts?.some(d => d.id === id) ? promoteChapterDraft(c, id) : c, chapterId);
-      setRestoreKey(n => n + 1);
+    if (await confirm(promoteDraftConfirmation(activeDraft, t))) {
+      promote(id, chapterId);
       closeDraft();
     }
   }
   async function deleteDraft() {
     if (!chapter || !activeDraft) return;
     const chapterId = chapter.id, id = activeDraft.id;
-    const action = isMainBackup(activeDraft) ? t("Delete backup") : t("Delete draft");
-    if (await confirm({ title: `${action}?`, message: t("Permanently delete “{0}”? Main will be preserved.", draftDisplayName(activeDraft, t("Main backup"))), confirmLabel: action })) {
-      editChapter(c => ({
-        ...c,
-        mainSourceDraftId: c.mainSourceDraftId === id ? undefined : c.mainSourceDraftId,
-        drafts: c.drafts?.filter(d => d.id !== id),
-      }), chapterId);
+    if (await confirm(deleteDraftConfirmation(activeDraft, t))) {
+      removeDraft(id, chapterId);
       closeDraft();
+    }
+  }
+  /** The draft leaves the side-by-side view: only one window at a time edits it. */
+  function leaveSideBySide(id: string) {
+    // A hidden pane would keep the text from before the draft window's edits.
+    setVisitedDrafts(ids => ids.filter(other => other !== id));
+    if (draftId === id) closeDraft();
+  }
+  function switchDraftWindow({ chapterId, draftId: from }: DraftTarget, to: string) {
+    draftWindow.show({ chapterId, draftId: to });
+    leaveSideBySide(to);
+    // After Back, the address can still name the draft that just left the window.
+    if (draftId === from) closeDraft();
+  }
+  function openDraftWindow(id: string) {
+    if (chapter && draftWindow.open({ chapterId: chapter.id, draftId: id })) leaveSideBySide(id);
+  }
+  function bringDraftBack({ chapterId, draftId: id }: DraftTarget) {
+    draftWindow.close();
+    setSelection(current => ({ ...current, chapters: chapterId }));
+    updateStudioUrl({ workspace: "chapters", studioItem: chapterId, draft: id, tab: "write",
+      audiobook: undefined, line: undefined, word: undefined });
+    setDrawer(false); setMobilePane("draft");
+  }
+  function onDraftWindowAction(action: DraftWindowAction, target: DraftTarget) {
+    const { chapterId, draftId: id } = target;
+    if (action.type === "change") editChapter(c => changeChapterDraft(c, id, action.change), chapterId);
+    else if (action.type === "flush") void store.flush();
+    else if (action.type === "bringBack") bringDraftBack(target);
+    else if (action.type === "select") switchDraftWindow(target, action.draftId);
+    else if (action.type === "promote") {
+      draftWindow.close();
+      promote(id, chapterId);
+    } else if (action.type === "delete") {
+      draftWindow.close();
+      removeDraft(id, chapterId);
+    } else if (action.type === "aiDraft") {
+      const source = store.book.chapters.find(c => c.id === chapterId);
+      if (!source) return;
+      const draft = {
+        ...createChapterDraft(source, action.name), text: action.text, annotations: action.annotations,
+        format: source.drafts?.find(d => d.id === id)?.format || source.format,
+      };
+      editChapter(c => ({ ...c, drafts: [...(c.drafts || []), draft] }), chapterId);
+      switchDraftWindow(target, draft.id);
     }
   }
   const total = useMemo(() => manuscriptWords(book), [book]);
@@ -457,6 +523,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
     t,
     confirm,
     onUpdated: before => {
+      draftWindow.refresh(before);
       const was = before[category]?.find(entry => entry.id === selected);
       const now = store.book[category]?.find(entry => entry.id === selected);
       // The editors hold their own copy of the text. Reopen them when it changed.
@@ -748,8 +815,8 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   <button aria-current={!activeDraft || undefined} onClick={closeDraft}>{t("Main")}</button>
                 )}
                 {drafts.map(d => (
+                  <div className="ws-version-row" key={d.id}>
                   <button
-                    key={d.id}
                     aria-current={d.id === activeDraft?.id || undefined}
                     onClick={() => openDraft(d.id)}
                   >
@@ -764,6 +831,20 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       <span className="ws-version-summary" dir="auto">{d.summary.trim()}</span>
                     )}
                   </button>
+                  {d.id === windowDraftId ? (
+                    <small className="ws-version-in-window">{t("In window")}</small>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ws-version-popout"
+                      aria-label={t("Open {0} in new window", d.name)}
+                      title={t("Open in new window")}
+                      onClick={() => openDraftWindow(d.id)}
+                    >
+                      <FiExternalLink aria-hidden="true" />
+                    </button>
+                  )}
+                  </div>
                 ))}
                 <hr />
                 <button onClick={() => addDraft()}>{t("Create draft from Main")}</button>
@@ -1088,6 +1169,20 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
         >
           {item ? (
             <>
+              {draftWindow.blocked && (
+                <p className="ws-notice ws-error" role="alert">
+                  {t("The new window did not open. Allow pop-up windows for Roza, then try again.")}
+                </p>
+              )}
+              {draftWindow.target && draftWindow.draft && draftWindow.target.chapterId === chapter?.id && (
+                <div className="ws-draft-window-bar" role="status">
+                  <span dir="auto">{t("{0} is open in its own window.", draftWindow.draft.name)}</span>
+                  <button type="button" className="ws-draft-button" onClick={draftWindow.focus}>
+                    <FiExternalLink aria-hidden="true" />{t("Show window")}</button>
+                  <button type="button" className="ws-draft-button" onClick={() => draftWindow.target && bringDraftBack(draftWindow.target)}>
+                    <FiSidebar aria-hidden="true" />{t("Bring draft back")}</button>
+                </div>
+              )}
               {activeDraft && !chapterBible && <nav className="ws-draft-mobile-switch" aria-label={t("Writing panel")}><button aria-pressed={mobilePane === "main"} onClick={() => setMobilePane("main")}>{t("Main")}</button><button aria-pressed={mobilePane === "draft"} onClick={() => setMobilePane("draft")}>{t("Draft")}</button></nav>}
               <div className={`ws-draft-layout ws-show-${mobilePane}`}>
               <article
@@ -1174,12 +1269,12 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                   </>
                 )}
               </article>
-              {chapter && chapter.drafts?.filter(d => d.id === draftId || visitedDrafts.includes(d.id)).map(draft => <DraftPane key={`${chapter.id}:${draft.id}:${restoreKey}`} chapter={chapter} draft={draft} active={!chapterBible && draft.id === activeDraft?.id} readOnly={preview}
+              {chapter && chapter.drafts?.filter(d => d.id !== windowDraftId && (d.id === draftId || visitedDrafts.includes(d.id))).map(draft => <DraftPane key={`${chapter.id}:${draft.id}:${restoreKey}`} chapter={chapter} draft={draft} active={!chapterBible && draft.id === activeDraft?.id} readOnly={preview}
                 manuscriptId={book.id}
                 matchingMain={draft.id === matchingDraft?.id}
                 reading={draft.id === activeDraft?.id && view === "read" && pageControls} audiobookKey={mobilePane} audiobookHeader={audiobookHeader}
                 readingPosition={mobilePane === "draft" ? readingPosition : undefined} audiobookState={audiobookState}
-                onSelect={openDraft} onClose={closeDraft} onPromote={() => void promoteDraft()} onDelete={() => void deleteDraft()}
+                onSelect={openDraft} onPopOut={() => openDraftWindow(draft.id)} onClose={closeDraft} onPromote={() => void promoteDraft()} onDelete={() => void deleteDraft()}
                 onChange={change => editChapter(c => changeChapterDraft(c, draft.id, change))}
                 aiEditing={{ bookId: book.id, chapterId: chapter.id, onDraft: aiDraft }} />)}
               </div>

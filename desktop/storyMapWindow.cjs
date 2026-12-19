@@ -1,13 +1,13 @@
-// The Story Map details panel ("Book at a Glance") can open in its own window, which
-// the author may move to a second screen. Only this page opens inside the app; every
-// other window.open goes to the external browser, as before.
+// The Story Map details panel ("Book at a Glance") and a chapter draft can open in their
+// own window, which the author may move to a second screen. Only these pages open inside
+// the app; every other window.open goes to the external browser, as before.
 
-const storyMapPanelPath = "/story-map-panel/";
+const popoutPaths = ["/story-map-panel/", "/draft-window/"];
 
-function isStoryMapPanel(url, origin) {
+function isStudioPopout(url, origin) {
   try {
     const target = new URL(url);
-    return target.origin === origin && target.pathname.startsWith(storyMapPanelPath);
+    return target.origin === origin && popoutPaths.some((path) => target.pathname.startsWith(path));
   } catch {
     return false;
   }
@@ -31,13 +31,13 @@ function panelBounds(features, displays) {
 }
 
 /**
- * The main window's window.open handler. The panel gets a free window with the same
+ * The main window's window.open handler. The pop-out gets a free window with the same
  * session, sandbox, isolation and preload as the main window: not a modal, and not a
  * child tied to the main window, so the author can drag it to another screen.
  */
 function createWindowOpenHandler({ origin, webPreferences, getDisplays, openInBrowser }) {
   return ({ url, features }) => {
-    if (!isStoryMapPanel(url, origin)) {
+    if (!isStudioPopout(url, origin)) {
       openInBrowser(url);
       return { action: "deny" };
     }
@@ -56,4 +56,4 @@ function createWindowOpenHandler({ origin, webPreferences, getDisplays, openInBr
   };
 }
 
-module.exports = { storyMapPanelPath, isStoryMapPanel, panelBounds, createWindowOpenHandler };
+module.exports = { popoutPaths, isStudioPopout, panelBounds, createWindowOpenHandler };

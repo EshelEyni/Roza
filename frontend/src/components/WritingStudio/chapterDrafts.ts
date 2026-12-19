@@ -2,6 +2,7 @@ import {
   Chapter,
   ChapterDraft,
 } from "../../../../shared/types/books";
+import type { ConfirmationOptions } from "../Modals/ConfirmDialog";
 
 const previousMainName = "Previous Main";
 const draftTimestampFormat = new Intl.DateTimeFormat(undefined, {
@@ -16,6 +17,26 @@ export function isMainBackup(draft: ChapterDraft): boolean {
 
 export function draftDisplayName(draft: ChapterDraft, backupLabel = "Main backup"): string {
   return isMainBackup(draft) ? backupLabel : draft.name;
+}
+
+type Translate = (text: string, ...values: (string | number)[]) => string;
+
+export function promoteDraftConfirmation(draft: ChapterDraft, t: Translate): ConfirmationOptions {
+  const restoring = isMainBackup(draft);
+  const action = restoring ? t("Restore to Main") : t("Promote to Main");
+  const message = restoring
+    ? t("Restore this backup to Main? The current Main will be saved under Main backups.")
+    : t("Replace Main with “{0}”? The current Main will be saved under Main backups.", draft.name);
+  return { title: `${action}?`, message, confirmLabel: action };
+}
+
+export function deleteDraftConfirmation(draft: ChapterDraft, t: Translate): ConfirmationOptions {
+  const action = isMainBackup(draft) ? t("Delete backup") : t("Delete draft");
+  return {
+    title: `${action}?`,
+    message: t("Permanently delete “{0}”? Main will be preserved.", draftDisplayName(draft, t("Main backup"))),
+    confirmLabel: action,
+  };
 }
 
 export function matchingMainDraft(chapter: Chapter, drafts: ChapterDraft[]): ChapterDraft | undefined {
