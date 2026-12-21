@@ -240,7 +240,7 @@ export function DraftPane({
         label={t("Draft manuscript")}
         readOnly={readOnly || !active || backup}
         annotations={draft.annotations || []}
-        showAnnotations={false}
+        focusKey={`roza:studio:focus:${chapter.id}:draft:${draft.id}`}
         aiEditing={{ ...aiEditing, annotations: draft.annotations }}
         onChange={(text, annotations) => onChange({ text, annotations })}
       />

@@ -1204,7 +1204,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                     className="ws-chapter-title"
                     aria-label={labels.titleField}
                     value={item.name || ""}
-                    readOnly={preview || !!activeDraft}
+                    readOnly={preview}
                     placeholder={labels.untitled}
                     onChange={event => updateItem({ name: event.target.value })}
                   />
@@ -1237,8 +1237,7 @@ export function Workspace({ initialBook }: { initialBook: Book }) {
                       focusKey={item.type === "chapters" ? `${scope}:focus:${item.id}` : undefined}
                       onFocusingChange={setFocusing}
                       aiEditing={chapter ? { bookId: book.id, chapterId: chapter.id, annotations: chapter.annotations, onDraft: aiDraft } : undefined}
-                      readOnly={preview || !!activeDraft}
-                      annotationsReadOnly={!!activeDraft}
+                      readOnly={preview}
                       reading={preview && !activeDraft}
                       readingPosition={pageControls ? readingPosition : undefined}
                       audiobookState={audiobookState}

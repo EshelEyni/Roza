@@ -360,7 +360,19 @@ test(
       assert.ok(bounds.x < draftBounds.x);
       assert.ok(bounds.width > 400);
       assert.ok(draftBounds.width > 400);
-      assert.equal(await main.getAttribute("contenteditable"), "false");
+      // Main stays editable beside the draft, with Sentence, Paragraph and notes.
+      assert.equal(await main.getAttribute("contenteditable"), "true");
+      for (const pane of [".ws-main-pane", ".ws-draft-pane"]) {
+        for (const name of ["Sentence", "Paragraph"])
+          await page.locator(pane).getByRole("button", { name, exact: true }).waitFor();
+        await page.locator(pane).locator(".ws-toolbar .ws-add-selection-note").waitFor();
+      }
+      const draftPane = page.locator(".ws-draft-pane:visible");
+      await draftPane.getByRole("button", { name: "Sentence", exact: true }).click();
+      await draftPane.getByRole("region", { name: "Focused editing" }).waitFor();
+      assert.equal(await page.locator(".ws-main-pane .ws-focus").count(), 0);
+      await draftPane.locator(".ws-focus-exit").click();
+      await page.getByRole("textbox", { name: "Draft manuscript", exact: true }).waitFor();
       const mainText = await main.innerText();
       const draft = page.getByRole("textbox", {
         name: "Draft manuscript",
@@ -393,9 +405,9 @@ test(
         await draft.innerText(),
         "An alternative chapter. שלום עולם.",
       );
-      await page.getByRole("button", { name: "Undo", exact: true }).click();
+      await page.locator(".ws-draft-pane:visible").getByRole("button", { name: "Undo", exact: true }).click();
       assert.equal(await draft.innerText(), mainText);
-      await page.getByRole("button", { name: "Redo", exact: true }).click();
+      await page.locator(".ws-draft-pane:visible").getByRole("button", { name: "Redo", exact: true }).click();
       assert.equal(
         await draft.innerText(),
         "An alternative chapter. שלום עולם.",

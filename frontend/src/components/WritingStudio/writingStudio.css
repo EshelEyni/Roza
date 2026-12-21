@@ -2067,7 +2067,6 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
 .ws .ws-draft-deletion { text-decoration: line-through; }
 .ws-draft-deletion, .ws-draft-break { user-select: none; }
 .ws .ws-draft-break { margin-inline-start: 4px; }
-.ws-draft-mode .ws-annotated-editor { display: block; --ws-annotation-space: 0px; }
 .ws-ai-control { position: relative; }
 .ws-ai-review { position: absolute; z-index: 20; top: 100%; inset-inline-end: 0; width: min(620px, 82vw); max-height: 65dvh; overflow: auto; padding: 18px; border: 1px solid var(--ws-line); background: var(--ws-paper); color: var(--ws-ink); box-shadow: 0 8px 24px color-mix(in srgb, var(--ws-ink) 15%, transparent); font: 14px/1.6 var(--font-primary, Alef, sans-serif); }
 .ws-ai-review header { display: flex; justify-content: space-between; align-items: center; }
@@ -2089,9 +2088,16 @@ dialog.ws-go-to-line-dialog p.ws-go-to-line-range { margin: 6px 0 18px; font-siz
   .ws-ai-review { position: fixed; top: 22dvh; inset-inline-end: 4vw; width: 92vw; }
 }
 
-.ws-draft-mode .ws-annotated-editor > .ws-prose { margin-inline-end: 0; }
-.ws-draft-mode .ws-annotation-layer { display: none; }
 .ws-draft-mode .ws-main-pane.ws-page { max-width: none; width: auto; }
+/* Side by side, each pane keeps its paragraph numbers and a narrower notes rail. */
+.ws-draft-mode .ws-main-pane, .ws-draft-pane { padding-inline-start: max(52px, clamp(20px, 3vw, 48px)); }
+.ws-draft-mode .ws-annotated-editor { --ws-annotation-space: 212px; }
+.ws-draft-mode .ws-annotated-editor > .ws-prose { margin-inline-end: 212px; }
+.ws-draft-mode .ws-annotation-rail, .ws-draft-mode .ws-annotation-card { width: 196px; }
+@media (max-width: 760px) {
+  .ws-draft-mode .ws-annotated-editor > .ws-prose { margin-inline-end: 0; }
+  .ws-draft-mode .ws-annotation-rail, .ws-draft-mode .ws-annotation-card:not(.is-floating) { width: 100%; }
+}
 .ws-draft-mode .ws-item-menu > div { max-height: 50vh; overflow: auto; width: 220px; }
 
 .ws-toolbar .ws-ai-control button { width: auto; height: auto; min-height: 33px; white-space: normal; }
