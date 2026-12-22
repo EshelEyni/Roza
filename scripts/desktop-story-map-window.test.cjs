@@ -38,6 +38,12 @@ test("a draft window opens inside the app too", () => {
   assert.equal(external.length, 1);
 });
 
+test("the reader's AI window opens inside the app too", () => {
+  const { open, external } = handler();
+  assert.equal(open({ url: `${origin}/ai-window/abc?owner=1`, features: "width=620,height=900" }).action, "allow");
+  assert.deepEqual(external, []);
+});
+
 test("other links and look-alike origins still open in the external browser", () => {
   const { open, external } = handler();
   for (const url of [

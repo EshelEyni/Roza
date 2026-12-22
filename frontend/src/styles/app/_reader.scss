@@ -248,6 +248,16 @@
 .reader-shell:fullscreen:has(.reader-sentence-mode) {
   inset: 0;
 }
+// The AI conversations in their own window.
+.reader-chat-window {
+  height: 100dvh;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f3e8d5;
+  color: #392e24;
+}
 .reader-theme-light {
   background: #fffefa;
   color: #28231e;
@@ -1253,6 +1263,9 @@
 }
 
 /* Shared panels retain desktop sidebars and become draggable sheets on phones. */
+.reader-chat-window {
+  --reader-surface: #f3e8d5;
+}
 .reader-shell {
   --reader-surface: #f3e8d5;
   position: relative;
@@ -1831,21 +1844,22 @@
   .reader-chat-all-label { display: inline; }
   .reader-chat-tabbar { display: flex; flex-shrink: 0; align-items: center; gap: 5px; padding: 0 8px; border-bottom: 1px solid #8e7e6544; background: #a389610d; min-height: 48px; }
   .reader-chat-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; align-self: stretch; padding-top: 5px; }
-  .reader-chat-tab { display: flex; align-items: center; flex: 0 0 155px; max-width: 190px; min-width: 0; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; }
-  .reader-chat-tab.is-active { background: var(--reader-surface); border-color: #8e7e6544; box-shadow: inset 0 3px #b18b55; }
-  .reader-chat-tab > button[role="tab"] { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; min-height: 40px; padding: 9px 8px; color: inherit; text-align: start; font-size: 12px; }
-  .reader-chat-tab > button[role="tab"] > span[dir] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .reader-chat-tab svg { flex-shrink: 0; width: 13px; height: 13px; }
-  .reader-chat-tab-close { width: 32px; height: 32px; flex-shrink: 0; border-radius: 5px; color: inherit; display: grid; place-items: center; }
-  .reader-chat-tab-close:hover { background: #a3896130; }
-  .reader-chat-tab-unread { font-size: 11px; }
   .reader-chat-tabs :focus-visible, .reader-chat-new-tab:focus-visible { outline: 2px solid #b18b55; outline-offset: -3px; }
-  .reader-chat-tab-busy { animation: reader-chat-tab-spin 1.5s linear infinite; }
   .reader-panel-resize { position: absolute; inset-block: 0; left: 0; width: 8px; z-index: 6; display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; }
   .reader-panel-resize span { width: 3px; height: 38px; border-radius: 3px; background: #8e7e6555; }
   .reader-panel-resize:hover span, .reader-chat-resize:focus-visible span { background: #b18b55; }
   .reader-panel-resize:focus-visible { outline: 2px solid #b18b55; outline-offset: -2px; }
 }
+// The tabs also show in the AI window, which is narrower than the desktop reader.
+.reader-chat-tab { display: flex; align-items: center; flex: 0 0 155px; max-width: 190px; min-width: 0; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.reader-chat-tab.is-active { background: var(--reader-surface); border-color: #8e7e6544; box-shadow: inset 0 3px #b18b55; }
+.reader-chat-tab > button[role="tab"] { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; min-height: 40px; padding: 9px 8px; color: inherit; text-align: start; font-size: 12px; }
+.reader-chat-tab > button[role="tab"] > span[dir] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-chat-tab svg { flex-shrink: 0; width: 13px; height: 13px; }
+.reader-chat-tab-close { width: 32px; height: 32px; flex-shrink: 0; border-radius: 5px; color: inherit; display: grid; place-items: center; }
+.reader-chat-tab-close:hover { background: #a3896130; }
+.reader-chat-tab-unread { font-size: 11px; }
+.reader-chat-tab-busy { animation: reader-chat-tab-spin 1.5s linear infinite; }
 @keyframes reader-chat-tab-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .reader-chat-tab-busy { animation: none; } }
 
@@ -1892,6 +1906,8 @@
 .reader-groups-heading { padding-inline-end: 60px; }
 .reader-groups-heading > div:first-child { min-width: 0; }
 .reader-groups-actions { max-width: 68%; justify-content: flex-end; }
+.reader-chat-window .reader-groups-heading { padding-inline-end: 20px; }
+.reader-chat-window .reader-groups-heading h2 { font-family: Georgia, serif; }
 
 .reader-group-heading[data-drop-target="true"], .reader-group-view[data-drop-target="true"], .reader-group-empty[data-drop-target="true"] { outline: 2px solid #b18b55; outline-offset: -2px; }
 .reader-group-divider { user-select: none; }

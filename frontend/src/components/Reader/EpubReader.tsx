@@ -109,7 +109,7 @@ export function EpubReader({
           }}
         />
       )}
-      <ReaderChatNotification key={userId + ":" + book.id} chat={reader.chat} visible={reader.panel === "chat"} onOpen={key => {
+      <ReaderChatNotification key={userId + ":" + book.id} chat={reader.chat} visible={reader.panel === "chat" || reader.chatWindow.popped} onOpen={key => {
         void reader.chat.open(key); if (reader.panel !== "chat") reader.togglePanel("chat");
       }} />
       <ReaderReadingTarget reader={reader} />
@@ -165,6 +165,7 @@ export function EpubReader({
           showPublisherPages={reader.showPublisherPages}
           bookId={book.id}
           userId={userId}
+          onChatPopOut={reader.chatWindow.popOut}
         />}
         <ReaderViewport rsvpActive={reader.rsvp.active || reader.sentenceMode.active}
           width={reader.state.preferences.width}

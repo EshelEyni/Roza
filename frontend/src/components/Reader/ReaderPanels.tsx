@@ -42,7 +42,7 @@ type Props = Pick<
   | "publisherPagesAvailable"
   | "getCachedPageLabel"
   | "showPublisherPages"
-> &{ bookId: string; userId: string };
+> &{ bookId: string; userId: string; onChatPopOut?: () => boolean };
 export function ReaderPanels({
   progressSettings, updateProgressSettings, progressSaveStatus, retryProgressSettings,
   keyboardSettings,
@@ -72,6 +72,7 @@ export function ReaderPanels({
   showPublisherPages,
   bookId,
   userId,
+  onChatPopOut,
 }: Props) {
   const { t } = useTranslation();
   const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1100px)").matches);
@@ -124,7 +125,7 @@ export function ReaderPanels({
           onNavigate={cfi => void onSearchNavigate(cfi)}
         />
       ) : panel === "chat" ? (
-        desktop ? <ReaderWorkspace chat={chat} onClose={closePanel} onPassageNavigate={onPassageNavigate} /> : <ReaderChat chat={chat} onClose={closePanel} onPassageNavigate={onPassageNavigate} />
+        desktop ? <ReaderWorkspace chat={chat} onClose={closePanel} onPassageNavigate={onPassageNavigate} onPopOut={onChatPopOut} /> : <ReaderChat chat={chat} onClose={closePanel} onPassageNavigate={onPassageNavigate} />
       ) : (
         <ReaderSettings
           progressSettings={progressSettings}

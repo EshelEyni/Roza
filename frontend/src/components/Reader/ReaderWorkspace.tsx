@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { FiColumns, FiMessageSquare, FiPlus, FiX, FiSettings, FiArrowLeft, FiArrowRight, FiList, FiLoader, FiEdit3 } from "react-icons/fi";
-import type { useReaderChat } from "../../hooks/useReaderChat";
+import { FiColumns, FiMessageSquare, FiPlus, FiX, FiSettings, FiArrowLeft, FiArrowRight, FiList, FiLoader, FiEdit3, FiExternalLink, FiSidebar } from "react-icons/fi";
+import type { ReaderChatController } from "../../hooks/useReaderChat";
 import { ReaderPanelResize } from "./ReaderPanelResize";
 import { ReaderChat } from "./ReaderChat";
 import { ReaderChatHistory } from "./ReaderChatHistory";
@@ -9,11 +9,14 @@ import { ReaderAiSettings } from "./ReaderAiSettings";
 
 import type { ReaderPassage } from "../../../../shared/types/readerChat";
 
-type Chat = ReturnType<typeof useReaderChat>;
 type Props = {
-  chat: Chat; onClose: () => void; onPassageNavigate?: (passage: ReaderPassage) => void;
+  chat: ReaderChatController; onClose: () => void; onPassageNavigate?: (passage: ReaderPassage) => void;
+  /** Moves the conversations to their own window. False when the browser blocked it. */
+  onPopOut?: () => boolean;
+  /** Set in that window: moves the conversations back beside the book. */
+  onBringBack?: () => void;
 };
-export function ReaderWorkspace({ chat, onClose, onPassageNavigate }: Props) {
+export function ReaderWorkspace({ chat, onClose, onPassageNavigate, onPopOut, onBringBack }: Props) {
   const { t, i18n } = useTranslation();
   const { groups, focusedGroupId, groupRatio, panelWidth } = chat.workspace;
   const split = groups.length === 2;
@@ -22,6 +25,7 @@ export function ReaderWorkspace({ chat, onClose, onPassageNavigate }: Props) {
   const draggedKey = useRef("");
   const [available, setAvailable] = useState(712);
   const [aiSettings, setAiSettings] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [dropGroup, setDropGroup] = useState<string | null>(null);
   const { setPanelWidth, setGroupRatio } = chat;
   useLayoutEffect(() => {
@@ -31,7 +35,7 @@ export function ReaderWorkspace({ chat, onClose, onPassageNavigate }: Props) {
     if (grid.current) observer.observe(grid.current);
     return () => observer.disconnect();
   }, [split]);
-  useEffect(() => { if (split && panelWidth < 720) setPanelWidth(720); }, [split, panelWidth, setPanelWidth]);
+  useEffect(() => { if (split && !onBringBack && panelWidth < 720) setPanelWidth(720); }, [split, onBringBack, panelWidth, setPanelWidth]);
   const minimum = Math.min(.5, 340 / available);
   const ratio = Math.max(minimum, Math.min(1 - minimum, groupRatio));
   const allKeys = groups.flatMap(group => group.keys);
@@ -66,10 +70,15 @@ export function ReaderWorkspace({ chat, onClose, onPassageNavigate }: Props) {
         <button className="reader-button reader-compact-action" type="button" aria-label={t(split ? "reader.groups.merge" : "reader.groups.split")} title={t(split ? "reader.groups.merge" : "reader.groups.split")} onClick={() => split ? chat.mergeGroups() : chat.splitGroup()}><FiColumns aria-hidden="true" /><span className="reader-action-label">{t(split ? "reader.groups.merge" : "reader.groups.split")}</span></button>
         <button className="reader-icon-button" type="button" aria-label={t("reader.chat.settings.title")} title={t("reader.chat.settings.title")}
           onClick={() => setAiSettings(value => !value)}><FiSettings /></button>
+        {onPopOut && <button className="reader-icon-button" type="button" aria-label={t("reader.groups.popOut")} title={t("reader.groups.popOut")}
+          onClick={() => setBlocked(!onPopOut())}><FiExternalLink aria-hidden="true" /></button>}
+        {onBringBack && <button className="reader-icon-button" type="button" aria-label={t("reader.groups.bringBack")} title={t("reader.groups.bringBack")}
+          onClick={onBringBack}><FiSidebar aria-hidden="true" /></button>}
       </div>
     </header>
+    {blocked && <p className="reader-chat-error" role="alert">{t("reader.groups.popOutBlocked")}</p>}
     {chat.workspace.storageWarning && <p className="reader-chat-status" role="status">{t("reader.chat.tabs.storageWarning")}</p>}
-    <ReaderPanelResize width={panelWidth} onWidthChange={setPanelWidth} minimumWidth={split ? 720 : 440} />
+    {!onBringBack && <ReaderPanelResize width={panelWidth} onWidthChange={setPanelWidth} minimumWidth={split ? 720 : 440} />}
     <div className="reader-group-grid" ref={grid} hidden={aiSettings}
       style={{ gridTemplateColumns: split ? `${ratio}fr 8px ${1 - ratio}fr` : "minmax(0, 1fr)" } as CSSProperties}
       onDragOver={event => {

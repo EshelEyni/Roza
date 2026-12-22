@@ -550,7 +550,13 @@
       "emptyTitle": "What would you like beside this?",
       "emptyHint": "Open an existing conversation or start a new one in this group.",
       "openBeside": "Open beside",
-      "openBesideTitle": "Open beside: {{title}}"
+      "openBesideTitle": "Open beside: {{title}}",
+      "popOut": "Open in new window",
+      "bringBack": "Move back beside the book",
+      "popOutBlocked": "The new window did not open. Allow pop-up windows for Roza, then try again.",
+      "windowWaiting": "Waiting for the book's window…",
+      "windowDisconnected": "This window cannot connect to the reader.",
+      "windowUnanswered": "The book's window is not answering, so new messages here are not sent or saved. Copy your latest text before you close this window."
     },
     "annotations": {
       "editorEyebrow": "Reader · Annotation",

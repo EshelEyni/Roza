@@ -1,8 +1,8 @@
-// The Story Map details panel ("Book at a Glance") and a chapter draft can open in their
-// own window, which the author may move to a second screen. Only these pages open inside
+// The Story Map details panel ("Book at a Glance"), a chapter draft, and the reader's AI
+// conversations can open in their own window, which the user may move to a second screen. Only these pages open inside
 // the app; every other window.open goes to the external browser, as before.
 
-const popoutPaths = ["/story-map-panel/", "/draft-window/"];
+const popoutPaths = ["/story-map-panel/", "/draft-window/", "/ai-window/"];
 
 function isStudioPopout(url, origin) {
   try {

@@ -4,12 +4,17 @@ import { createRequestId } from "../services/createRequestId";
 import { ReaderChatWorkspace, type ReaderChatWorkspaceState } from "../services/readerChatWorkspace";
 import type { ReaderPassage } from "../../../shared/types/readerChat";
 
-type TabActions = {
+/** What the panel asks of the workspace. The AI window sends these to the reader instead. */
+export type ReaderChatCommands = Pick<ReaderChatWorkspace,
+  | "setHistory" | "start" | "open" | "remove" | "loadHistory" | "selectTab" | "closeTab" | "reopenTab"
+  | "rememberScroll" | "flush" | "setPanelWidth" | "focusGroup" | "splitGroup" | "mergeGroups"
+  | "moveTab" | "moveToSide" | "setGroupRatio">;
+export type TabActions = {
   setDraft: (draft: string) => void; setSpoilersAllowed: (allowed: boolean) => void;
   setViewing: (visible: boolean) => void; retryLoad: () => void;
   send: (question: string, retryId?: string) => boolean; attach: (passage: ReaderPassage) => void;
 };
-function chatView(store: ReaderChatWorkspace, state: ReaderChatWorkspaceState, key: string | null, actions: TabActions) {
+function chatView(store: ReaderChatCommands, state: ReaderChatWorkspaceState, key: string | null, actions: TabActions) {
   const tab = key ? state.tabs[key] : undefined;
   return {
     conversation: tab?.conversation || null, draft: tab?.draft || "", passage: tab?.passage,
@@ -43,7 +48,7 @@ export function useReaderChat(bookId: string, getCurrentCfi: () => string, userI
     if (typeof window !== "undefined") window.addEventListener?.("pagehide", save);
     return () => { store.flush(); store.setSavingEnabled(false); if (typeof window !== "undefined") window.removeEventListener?.("pagehide", save); };
   }, [store]);
-  function viewFor(key: string | null) {
+  function actionsFor(key: string | null) {
     let actions = actionCache.current.get(key);
     if (!actions) {
       actions = {
@@ -54,10 +59,17 @@ export function useReaderChat(bookId: string, getCurrentCfi: () => string, userI
       };
       actionCache.current.set(key, actions);
     }
-    return chatView(store, state, key, actions);
+    return actions;
   }
+  return readerChatController(store, state, actionsFor);
+}
+/** The whole panel's view of the workspace: the active tab, every tab, and the group layout. */
+export function readerChatController(store: ReaderChatCommands, state: ReaderChatWorkspaceState,
+  actionsFor: (key: string | null) => TabActions) {
+  const viewFor = (key: string | null) => chatView(store, state, key, actionsFor(key));
   return { ...viewFor(state.activeKey || state.openKeys[0] || null), forTab: (key: string) => viewFor(key),
     focusGroup: store.focusGroup, splitGroup: store.splitGroup, mergeGroups: store.mergeGroups,
     moveTab: store.moveTab, moveToSide: store.moveToSide,
     setGroupRatio: store.setGroupRatio };
 }
+export type ReaderChatController = ReturnType<typeof readerChatController>;

@@ -13,6 +13,7 @@ import type { ReaderBook } from "../../../../shared/types/reader";
 import { useReaderState } from "../useReaderState";
 import { useReaderMobile } from "../useReaderMobile";
 import { useReaderChat } from "../useReaderChat";
+import { useReaderChatWindow } from "./useReaderChatWindow";
 import { useEpubRuntime } from "./useEpubRuntime";
 import { useReaderPassageMarker } from "./useReaderPassageMarker";
 import type { ReaderPassage } from "../../../../shared/types/readerChat";
@@ -165,6 +166,31 @@ export function useEpubReader(book: ReaderBook, userId: string) {
     () => runtime.readingBoundary.current || runtime.stateRef.current.location,
     userId,
   );
+  const onPassageNavigate = async (passage: ReaderPassage) => {
+    if (sentenceMode.active) {
+      await sentenceMode.toggle();
+      if (runtime.rsvpActive.current) return;
+    }
+    await navigation.onPassageNavigate(passage);
+  };
+  const chatWindow = useReaderChatWindow({
+    bookId: book.id,
+    bookTitle: book.title,
+    theme: state.preferences.theme,
+    chat,
+    marks: passageMarks,
+    onReveal: passage => void onPassageNavigate(passage),
+    onBringBack: () => setPanel("chat"),
+  });
+  // While the conversations are in their own window, opening them brings that window forward.
+  const chatElsewhere = chatWindow.popped && panel === "chat";
+  const { popOut: focusChatWindow } = chatWindow;
+  useLayoutEffect(() => {
+    if (!chatElsewhere) return;
+    closePanel();
+    focusChatWindow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatElsewhere, closePanel]);
   const panelActions = useReaderPanelActions({
     mobile,
     shell: runtime.shell,
@@ -227,9 +253,10 @@ export function useEpubReader(book: ReaderBook, userId: string) {
     updateState,
     saveStatus,
     retrySave,
-    panel,
+    panel: chatElsewhere ? null : panel,
     closePanel,
     chat,
+    chatWindow,
     error,
     notice: selection.limitNotice || notice,
     textSelection: selection.textSelection,
@@ -284,13 +311,7 @@ export function useEpubReader(book: ReaderBook, userId: string) {
       }
       navigation.onAnnotationNavigate(target);
     },
-    onPassageNavigate: async (passage: ReaderPassage) => {
-      if (sentenceMode.active) {
-        await sentenceMode.toggle();
-        if (runtime.rsvpActive.current) return;
-      }
-      await navigation.onPassageNavigate(passage);
-    },
+    onPassageNavigate,
     ...display,
     ...panelActions,
   };

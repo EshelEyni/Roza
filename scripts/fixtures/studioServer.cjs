@@ -4,8 +4,9 @@ const { applySave, manuscriptsPage } = require("./bookSaveMock.cjs");
 
 const root = path.resolve(__dirname, "../..");
 
-/** The real app with one book, against a mock API. `api.book` is what the server has saved. */
-async function startStudioServer(initial) {
+/** The real app with one book, against a mock API. `api.book` is what the server has saved.
+ * `respond` can answer an API request first, by returning true. */
+async function startStudioServer(initial, { respond } = {}) {
   const { createServer } = await import(pathToFileURL(path.join(root, "frontend/node_modules/vite/dist/node/index.js")));
   const { default: react } = await import(pathToFileURL(path.join(root, "frontend/node_modules/@vitejs/plugin-react/dist/index.mjs")));
   const deps = ["react", "react-dom", "react-router-dom", "@tanstack/react-query", "slate", "slate-react", "slate-history",
@@ -39,6 +40,7 @@ async function startStudioServer(initial) {
   server.middlewares.use("/api/", async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     const send = data => res.end(JSON.stringify({ status: "success", data }));
+    if (respond && (await respond(req, res, send))) return;
     if (req.url.startsWith("/reader")) return send({ enabled: false });
     if (req.url.startsWith("/book/manuscripts")) return send(manuscriptsPage([api.book]));
     if (req.url.startsWith("/auth") || req.url.startsWith("/user")) return send({ id: userId, language: "en", roles: ["admin"] });
