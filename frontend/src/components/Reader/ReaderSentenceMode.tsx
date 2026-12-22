@@ -35,6 +35,7 @@ import type { EpubReaderController } from "../../hooks/reader/useEpubReader";
 import type { ReaderTextSelection } from "../../types/reader";
 import { readerAiLimits } from "../../services/readerAiLimits";
 import { ReaderDictionary } from "./ReaderDictionary";
+import { ReaderPageTurn } from "./ReaderPageTurn";
 
 /** Lucide scan-line, matching the approved demo without adding an icon package. */
 export function ScanLineIcon() {
@@ -823,6 +824,11 @@ export function ReaderSentenceMode({
     reader.flags.ready,
     actionTarget,
   ]);
+  const turnSentence = (direction: -1 | 1) => {
+    pendingWord.current = null;
+    resetVertical();
+    mode.move(direction);
+  };
   const openLookup = (translate: boolean) => {
     const current = selection();
     if (current) setLookup({ selection: current, translate });
@@ -903,6 +909,12 @@ export function ReaderSentenceMode({
         />
       )}
       <div className="reader-sentence-stage" ref={stage}>
+        <ReaderPageTurn
+          direction="previous"
+          label={t("reader.rsvp.previousSentence")}
+          disabled={blocked || !mode.canBack}
+          onTurn={() => turnSentence(-1)}
+        />
         <div className="reader-sentence-content">
           <p className="reader-sentence-chapter">{mode.chapterTitle}</p>
           <div
@@ -984,6 +996,12 @@ export function ReaderSentenceMode({
                 : "No readable sentences."}
           </div>
         </div>
+        <ReaderPageTurn
+          direction="next"
+          label={t("reader.rsvp.nextSentence")}
+          disabled={blocked || !mode.canNext}
+          onTurn={() => turnSentence(1)}
+        />
       </div>
       {mode.error && (
         <div className="reader-sentence-error" role="alert">
@@ -1100,21 +1118,14 @@ export function ReaderSentenceMode({
         <div className="reader-sentence-nav">
           <button
             disabled={blocked || !mode.canBack}
-            onClick={() => {
-              pendingWord.current = null;
-              resetVertical();
-              mode.move(-1);
-            }}
+            onClick={() => turnSentence(-1)}
           >
             <FiChevronLeft />
             Back
           </button>
           <button
             disabled={blocked || !mode.canNext}
-            onClick={() => {
-              pendingWord.current = null;
-              mode.move(1);
-            }}
+            onClick={() => turnSentence(1)}
           >
             Next
             <FiChevronRight />

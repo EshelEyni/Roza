@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import type { ReaderPreferences } from "../../../../shared/types/reader";
 import type { EpubReaderController } from "../../hooks/reader/useEpubReader";
+import { ReaderPageTurn } from "./ReaderPageTurn";
 type Props = Pick<
   EpubReaderController,
   "loading" | "error" | "retry" | "move" | "atStart" | "atEnd" | "host"
@@ -33,47 +33,19 @@ export function ReaderViewport({
           </button>
         </div>
       )}
-      <div
-        className={
-          "reader-page-turn-area" +
-          (loading || !!error || atStart ? " is-disabled" : "")
-        }
-        data-reader-page-turn
-        onPointerDown={event => event.preventDefault()}
-        onClick={() => {
-          if (!loading && !error && !atStart) move("prev");
-        }}
-      >
-        <button
-          className="reader-page-turn reader-page-turn-previous"
-          disabled={loading || !!error || atStart}
-          aria-label={t("reader.previous")}
-          title={t("reader.previous")}
-        >
-          <FiChevronLeft aria-hidden="true" />
-        </button>
-      </div>
+      <ReaderPageTurn
+        direction="previous"
+        label={t("reader.previous")}
+        disabled={loading || !!error || atStart}
+        onTurn={() => move("prev")}
+      />
       <div className="reader-viewport" ref={host} dir="ltr" />
-      <div
-        className={
-          "reader-page-turn-area" +
-          (loading || !!error || atEnd ? " is-disabled" : "")
-        }
-        data-reader-page-turn
-        onPointerDown={event => event.preventDefault()}
-        onClick={() => {
-          if (!loading && !error && !atEnd) move("next");
-        }}
-      >
-        <button
-          className="reader-page-turn reader-page-turn-next"
-          disabled={loading || !!error || atEnd}
-          aria-label={t("reader.next")}
-          title={t("reader.next")}
-        >
-          <FiChevronRight aria-hidden="true" />
-        </button>
-      </div>
+      <ReaderPageTurn
+        direction="next"
+        label={t("reader.next")}
+        disabled={loading || !!error || atEnd}
+        onTurn={() => move("next")}
+      />
     </div>
   );
 }
